@@ -1,6 +1,7 @@
 import inert from '@hapi/inert'
 
 import { home } from '../routes/home/index.js'
+import { auth } from '../routes/auth/index.js'
 import { health } from '../routes/health/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { config } from '#/config/config.js'
@@ -13,7 +14,7 @@ export const router = {
       // Health-check route. Used by platform to check if service is running, do not remove!
       await server.register([health])
       // Application specific routes, add your own routes here
-      await server.register([home])
+      await server.register([auth, home])
 
       // Static assets
       if (!config.get('isProduction') && !config.get('isTest')) {

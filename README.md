@@ -11,6 +11,7 @@ Core delivery platform Node.js Frontend Template.
 - [Local stack](#local-stack)
   - [Start order](#start-order)
   - [Ports](#ports)
+  - [Sign-in stub users](#sign-in-stub-users)
   - [Settings](#settings)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
@@ -52,8 +53,7 @@ the stores, the made-up content and media, and a sign-in stub standing in for De
 The frontend ([innovation-hub-frontend](https://github.com/DEFRA/innovation-hub-frontend)) and
 this service run with `npm run dev`.
 
-This service does not have sign-in yet. The stub already has an `admin` user, with the
-`Innovation.Admin` role it will need; the backend's README lists the stub's users.
+Every page except the open ones needs sign-in, with the `Innovation.Admin` role.
 
 ### Start order
 
@@ -61,14 +61,15 @@ This service does not have sign-in yet. The stub already has an `admin` user, wi
    "Local stack" section has the details.
 2. The frontend, from its repo: `npm run dev`. It takes port 3000.
 3. This service, on port 3002, so it does not clash with the frontend. Put the backend's shared
-   development token in `.env`, which is never committed, for its calls to the backend:
+   development token in `.env`, which is never committed: the backend records each sign-in, and
+   sign-in fails without it:
 
    ```bash
    echo 'BACKEND_DEVELOPMENT_TOKEN=local-development-token' > .env
    PORT=3002 npm run dev
    ```
 
-Then open <http://localhost:3002/>.
+Then open <http://localhost:3002/>: you are sent to the sign-in stub. Sign in as `admin`.
 
 `npm run dev` reloads the server when `src/server` or `src/config` change, and Vite serves the
 stylesheets and scripts as you edit them.
@@ -89,18 +90,33 @@ backend. It uses the same ports as the backend's stack: run one or the other, no
 | 27017 | MongoDB, used by the backend         |
 
 This service's default port is 3000, as in CDP, so set `PORT=3002` locally whenever the frontend
-is running.
+is running. Sign-in returns to port 3002 by default; on another port, set `EXTERNAL_BASE_URL` to
+match.
+
+### Sign-in stub users
+
+Locally, sign-in goes to the stub at `http://localhost:8180/entra`, which the default settings
+already point at. Its sign-in page asks for a user name, with no password:
+
+| User name      | Roles                                   | What happens here       |
+| :------------- | :-------------------------------------- | :---------------------- |
+| `admin`        | `Innovation.Reader`, `Innovation.Admin` | Signed in               |
+| `reader`       | `Innovation.Reader`                     | The access-refused page |
+| any other name | none                                    | The access-refused page |
 
 ### Settings
 
 The defaults suit the local stack. The ones you might change:
 
-| Setting                     | Default                                               | What                                                                 |
-| :-------------------------- | :---------------------------------------------------- | :------------------------------------------------------------------- |
-| `PORT`                      | `3000`                                                | The port this service listens on: set `3002` locally                 |
-| `BACKEND_DEVELOPMENT_TOKEN` | none                                                  | The backend's shared development token. Local only: put it in `.env` |
-| `BACKEND_URL`               | `http://localhost:3001`                               | The backend                                                          |
-| `SESSION_CACHE_ENGINE`      | `memory` with `npm run dev`, `redis` with `npm start` | Where sessions are kept                                              |
+| Setting                     | Default                                                        | What                                                                 |
+| :-------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------- |
+| `PORT`                      | `3000`                                                         | The port this service listens on: set `3002` locally                 |
+| `EXTERNAL_BASE_URL`         | `http://localhost:3002`                                        | The address people use, for the sign-in callback                     |
+| `BACKEND_DEVELOPMENT_TOKEN` | none                                                           | The backend's shared development token. Local only: put it in `.env` |
+| `BACKEND_URL`               | `http://localhost:3001`                                        | The backend                                                          |
+| `OIDC_DISCOVERY_URI`        | `http://localhost:8180/entra/.well-known/openid-configuration` | The sign-in provider                                                 |
+| `SESSION_LIFETIME_MS`       | 8 hours                                                        | How long a session lasts before sign-in is needed again              |
+| `SESSION_CACHE_ENGINE`      | `memory` with `npm run dev`, `redis` with `npm start`          | Where sessions are kept                                              |
 
 All settings, with their descriptions, are in [src/config/config.js](./src/config/config.js).
 

@@ -16,6 +16,7 @@ import { contentSecurityPolicy } from './plugins/content-security-policy.js'
 import { metrics } from '@defra/cdp-metrics'
 import { csrf } from '#/server/plugins/csrf.js'
 import { securityHeaders } from '#/server/plugins/security-headers.js'
+import { auth, roles } from '#/server/plugins/auth.js'
 
 export async function createServer() {
   const server = hapi.server({
@@ -71,6 +72,8 @@ export async function createServer() {
     nunjucksConfig,
     Scooter,
     csrf,
+    // Only admins may use this service
+    { plugin: auth, options: { requiredRoles: [roles.admin] } },
     router // Register all the controllers/routes defined in src/server/router.js
   ])
 
