@@ -92,7 +92,8 @@ export function endSession(request) {
 
 /**
  * A session strategy over the template's server-side sessions. A request has a session when
- * the person signed in less than the session lifetime ago and holds one of the required roles.
+ * the person signed in less than the session lifetime ago, holds one of the required roles, and
+ * an admin has not ended their sessions since (the session-revocation plugin's lookup).
  * The access token is refreshed when it is about to expire, so calls to the backend carry a
  * valid one. Without a session, a page request is sent to sign-in and comes back afterwards; a
  * route that sets `plugins.auth.redirect: false` gets 401 with no body instead.
@@ -111,6 +112,18 @@ function sessionScheme(_server, { lifetimeMs, requiredRoles }) {
           endSession(request)
         }
 
+        return withoutSession(request, h)
+      }
+
+      const revokedAt = await request.server.methods.sessionRevokedAt(
+        session.oid
+      )
+
+      if (session.startedAt < revokedAt) {
+        request.logger.info(
+          'Session ended: an admin ended this person’s sessions'
+        )
+        endSession(request)
         return withoutSession(request, h)
       }
 
@@ -169,7 +182,7 @@ function withoutSession(request, h) {
 export const auth = {
   plugin: {
     name: 'auth',
-    dependencies: ['@hapi/yar', 'hapi-pino'],
+    dependencies: ['@hapi/yar', 'hapi-pino', 'session-revocation'],
     async register(server, { requiredRoles }) {
       const cdpEnvironment = config.get('cdpEnvironment')
       const discoveryUri = config.get('auth.discoveryUri')

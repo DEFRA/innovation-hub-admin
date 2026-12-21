@@ -235,6 +235,12 @@ export const config = convict({
       default: eightHoursMs,
       env: 'SESSION_LIFETIME_MS'
     },
+    revocationCacheMs: {
+      doc: "How long to keep the backend's answer to whether a person's sessions were ended. An ended session stops working within this time",
+      format: 'nat',
+      default: 60000,
+      env: 'SESSION_REVOCATION_CACHE_MS'
+    },
     discoveryUri: {
       doc: "The sign-in provider's OpenID discovery document: Entra in CDP, the local stub otherwise",
       format: 'url',
