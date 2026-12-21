@@ -15,6 +15,7 @@ import { secureContext } from '@defra/hapi-secure-context'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
 import { metrics } from '@defra/cdp-metrics'
 import { csrf } from '#/server/plugins/csrf.js'
+import { securityHeaders } from '#/server/plugins/security-headers.js'
 
 export async function createServer() {
   const server = hapi.server({
@@ -53,6 +54,11 @@ export async function createServer() {
       strictHeader: false
     }
   })
+  // hapi runs onPreResponse extensions in the order they are added. The error
+  // page replaces the response, so it goes first: the headers added after it
+  // then reach error pages too.
+  server.ext('onPreResponse', catchAll)
+
   await server.register([
     requestLogger,
     requestTracing,
@@ -60,14 +66,13 @@ export async function createServer() {
     secureContext,
     pulse,
     contentSecurityPolicy,
+    securityHeaders,
     sessionCache,
     nunjucksConfig,
     Scooter,
     csrf,
     router // Register all the controllers/routes defined in src/server/router.js
   ])
-
-  server.ext('onPreResponse', catchAll)
 
   return server
 }
