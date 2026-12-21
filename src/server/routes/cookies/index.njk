@@ -1,0 +1,29 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p>This service puts small files, called cookies, on your device. It uses only the cookies it needs to work, so it does not ask for your consent. It sets no cookies to measure how you use it, and no other website's cookies.</p>
+
+  <table data-testid="cookies">
+    <caption>Cookies this service sets</caption>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">What it is for</th>
+        <th scope="col">Expires</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cookie in cookies %}
+        <tr>
+          <td><code>{{ cookie.name }}</code></td>
+          <td>{{ cookie.purpose }}</td>
+          <td>{{ cookie.expires }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

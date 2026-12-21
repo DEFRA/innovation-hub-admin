@@ -1,0 +1,24 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p data-testid="privacy-placeholder"><strong>This is placeholder wording.</strong> Defra's data protection team will supply the privacy notice for this service, including who the data controller is and how long data is kept.</p>
+
+  <h2>What we collect</h2>
+  <p>When you sign in, this service records:</p>
+  <ul data-testid="privacy-data">
+    <li>your name</li>
+    <li>your email address</li>
+    <li>your Entra ID object ID, which identifies your Defra account</li>
+    <li>your IP address, in the service's logs</li>
+  </ul>
+
+  <h2>Why we collect it</h2>
+  <p>We use it to control who can use the service and to keep a record of who has signed in and out, for audit.</p>
+
+  <h2>How long we keep it</h2>
+  <p>The service's logs can be searched for 6 weeks, then are archived by the Core Delivery Platform, which hosts the service.</p>
+{% endblock %}
