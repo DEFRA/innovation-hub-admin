@@ -6,6 +6,7 @@ import { auth } from '../routes/auth/index.js'
 import { robots } from '../routes/robots/index.js'
 import { privacy } from '../routes/privacy/index.js'
 import { cookies } from '../routes/cookies/index.js'
+import { sessions } from '../routes/sessions/index.js'
 import { health } from '../routes/health/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { config } from '#/config/config.js'
@@ -24,7 +25,8 @@ export const router = {
         accessRefused,
         robots,
         privacy,
-        cookies
+        cookies,
+        sessions
       ])
 
       // Static assets

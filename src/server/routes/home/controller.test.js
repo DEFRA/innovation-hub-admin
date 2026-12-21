@@ -1,3 +1,5 @@
+import { load } from 'cheerio'
+
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { signedIn } from '#/test-helpers/auth.js'
@@ -14,14 +16,27 @@ describe('#homeController', () => {
     await server.stop({ timeout: 0 })
   })
 
-  test('Should provide expected response', async () => {
+  test('shows an admin who they are signed in as, and what they can do', async () => {
     const { result, statusCode } = await server.inject({
-      method: 'GET',
       url: '/',
       auth: signedIn()
     })
+    const $ = load(result)
 
-    expect(result).toEqual(expect.stringContaining('Home |'))
     expect(statusCode).toBe(statusCodes.ok)
+    expect($('title').text()).toContain('Admin |')
+    expect($('h1').text().trim()).toBe('Innovation Hub admin')
+    expect($('[data-testid="signed-in-as"]').text()).toBe(
+      'You are signed in as Test Admin.'
+    )
+    expect($('a[href="/sessions"]').text()).toBe('End a person’s sessions')
+    expect($('a[href="/auth/sign-out"]').text()).toBe('Sign out')
+  })
+
+  test('sends someone without a session to sign in', async () => {
+    const { statusCode, headers } = await server.inject('/')
+
+    expect(statusCode).toBe(302)
+    expect(headers.location).toBe('/auth/sign-in?redirect=%2F')
   })
 })

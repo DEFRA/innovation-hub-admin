@@ -1,3 +1,5 @@
+import { load } from 'cheerio'
+
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 
@@ -71,9 +73,16 @@ describe('every route', () => {
 
       if (route.method === 'get' && response.statusCode === statusCodes.found) {
         expect(response.headers.location).toMatch(/^\/auth\/sign-in\?redirect=/)
-      } else {
+      } else if (route.method === 'get') {
+        // Files: 401 with no body
         expect(answer).toEqual({ name, statusCode: statusCodes.unauthorized })
         expect(response.payload).toBe('')
+      } else {
+        // A form post cannot be replayed after sign-in, so it gets the 401 error page
+        expect(answer).toEqual({ name, statusCode: statusCodes.unauthorized })
+        expect(load(response.payload)('title').text()).toMatch(
+          /^Unauthorized \|/
+        )
       }
     }
   })

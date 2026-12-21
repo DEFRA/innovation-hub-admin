@@ -2,9 +2,14 @@
 
 {% block content %}
   {{ appHeading({
-    text: heading,
-    caption: "innovation-hub-admin"
+    text: heading
   }) }}
 
-  <div data-testid="app-page-body"></div>
+  <p data-testid="signed-in-as">You are signed in as {{ name }}.</p>
+
+  <ul data-testid="admin-tasks">
+    <li><a href="/sessions">End a person’s sessions</a></li>
+  </ul>
+
+  <p><a href="/auth/sign-out">Sign out</a></p>
 {% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  {% if ended %}
+    <div role="status" data-testid="sessions-ended">
+      <p>Sessions ended for {{ ended.email }}. They will be asked to sign in again within a minute.</p>
+    </div>
+  {% endif %}
+
+  <p>Find the person by the email they sign in with. Ending their sessions signs them out of the Innovation Hub and this service.</p>
+
+  <form method="get" action="/sessions" novalidate>
+    <label for="email">Email address</label>
+    {% if emailError %}
+      <p id="email-error" data-testid="email-error">{{ emailError }}</p>
+    {% endif %}
+    <input id="email" name="email" type="email" autocomplete="off" spellcheck="false" value="{{ email }}"{% if emailError %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+    <button type="submit">Find</button>
+  </form>
+
+  {% if people %}
+    {% if people.length %}
+      <h2>People who signed in as {{ email }}</h2>
+      <ul data-testid="people">
+        {% for person in people %}
+          <li>
+            <p>{{ person.name }}, last signed in {{ person.lastSignInAt | formatDate("d MMMM yyyy 'at' HH:mm") }}</p>
+            <form method="post" action="/sessions">
+              <input type="hidden" name="crumb" value="{{ crumb }}">
+              <input type="hidden" name="oid" value="{{ person.oid }}">
+              <input type="hidden" name="email" value="{{ person.email }}">
+              <button type="submit">End {{ person.name }}’s sessions</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p data-testid="no-people">No one has signed in with {{ email }}.</p>
+    {% endif %}
+  {% endif %}
+
+  <p><a href="/">Back to admin home</a></p>
+{% endblock %}
