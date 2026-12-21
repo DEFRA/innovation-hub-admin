@@ -1,0 +1,10 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p data-testid="signed-out-message">You have signed out of this service.</p>
+  <p><a href="/auth/sign-in">Sign in again</a></p>
+{% endblock %}

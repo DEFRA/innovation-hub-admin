@@ -6,7 +6,7 @@ import convictFormatWithValidator from 'convict-format-with-validator'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
-const fourHoursMs = 14400000
+const eightHoursMs = 28800000
 const oneWeekMs = 604800000
 
 const isProduction = process.env.NODE_ENV === 'production'
@@ -130,7 +130,7 @@ export const config = convict({
       ttl: {
         doc: 'server side session cache ttl',
         format: Number,
-        default: fourHoursMs,
+        default: eightHoursMs,
         env: 'SESSION_CACHE_TTL'
       }
     },
@@ -138,7 +138,7 @@ export const config = convict({
       ttl: {
         doc: 'Session cookie ttl',
         format: Number,
-        default: fourHoursMs,
+        default: eightHoursMs,
         env: 'SESSION_COOKIE_TTL'
       },
       password: {
@@ -221,6 +221,71 @@ export const config = convict({
     ],
     default: 'local',
     env: 'ENVIRONMENT'
+  },
+  auth: {
+    sessionLifetimeMs: {
+      doc: 'How long a signed-in session lasts from sign-in, however active the person is',
+      format: 'nat',
+      default: eightHoursMs,
+      env: 'SESSION_LIFETIME_MS'
+    },
+    discoveryUri: {
+      doc: "The sign-in provider's OpenID discovery document: Entra in CDP, the local stub otherwise",
+      format: 'url',
+      default: 'http://localhost:8180/entra/.well-known/openid-configuration',
+      env: 'OIDC_DISCOVERY_URI'
+    },
+    clientId: {
+      doc: 'The client ID of the Hub app registration',
+      format: String,
+      default: 'innovation-hub',
+      env: 'OIDC_CLIENT_ID'
+    },
+    scope: {
+      doc: 'Scopes asked for at sign-in. In CDP, include the Hub API scope so the access token is for the backend',
+      format: String,
+      default: 'openid profile email offline_access',
+      env: 'OIDC_SCOPE'
+    },
+    prompt: {
+      doc: 'The OpenID prompt sent at sign-in',
+      format: ['login', 'consent', 'select_account', 'none'],
+      default: 'login',
+      env: 'OIDC_PROMPT'
+    },
+    responseMode: {
+      doc: 'How the sign-in provider returns to the callback',
+      format: ['query', 'form_post'],
+      default: 'query',
+      env: 'OIDC_RESPONSE_MODE'
+    },
+    externalBaseUrl: {
+      doc: 'The address people use to reach this service, for the sign-in callback. Locally the admin service runs on port 3002, beside the frontend',
+      format: 'url',
+      default: 'http://localhost:3002',
+      env: 'EXTERNAL_BASE_URL'
+    },
+    federatedTokenAudience: {
+      doc: 'Audience of the AWS web identity token presented to Entra as the client assertion',
+      format: String,
+      default: 'api://AzureADTokenExchange',
+      env: 'OIDC_FEDERATED_TOKEN_AUDIENCE'
+    },
+    stateCookie: {
+      password: {
+        doc: 'Encrypts the short-lived cookie that holds the sign-in state',
+        format: String,
+        default: 'the-state-password-must-be-at-least-32-characters-long',
+        env: 'OIDC_STATE_COOKIE_PASSWORD',
+        sensitive: true
+      },
+      sameSite: {
+        doc: 'SameSite for the sign-in state cookie. Lax suits the query response mode; form_post needs None',
+        format: ['Lax', 'None'],
+        default: 'Lax',
+        env: 'OIDC_STATE_COOKIE_SAME_SITE'
+      }
+    }
   },
   backend: {
     url: {

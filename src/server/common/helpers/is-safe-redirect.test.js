@@ -18,6 +18,19 @@ describe('isSafeRedirect', () => {
     expect(isSafeRedirect('//evil.example.com')).toBe(false)
   })
 
+  test.each([
+    ['a backslash after the slash', '/\\evil.example.com'],
+    ['a tab between the slashes', '/\t/evil.example.com'],
+    ['a scheme without slashes', 'https:evil.example.com'],
+    ['a javascript: URL', 'javascript:alert(1)']
+  ])('returns false for %s', (_name, url) => {
+    expect(isSafeRedirect(url)).toBe(false)
+  })
+
+  test('returns true for an encoded backslash, which stays in the path', () => {
+    expect(isSafeRedirect('/%5Cevil.example.com')).toBe(true)
+  })
+
   test('returns false for null', () => {
     expect(isSafeRedirect(null)).toBe(false)
   })
