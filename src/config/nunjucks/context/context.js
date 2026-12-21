@@ -2,10 +2,12 @@ import path from 'node:path'
 import { readFileSync } from 'node:fs'
 
 import { config } from '#/config/config.js'
+import { isOpenAsset } from '#/server/common/helpers/open-assets.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 
 const logger = createLogger()
 const assetPath = config.get('assetPath')
+const protectedAssetPath = config.get('protectedAssetPath')
 const manifestPath = path.join(
   config.get('root'),
   '.public/.vite/manifest.json'
@@ -31,8 +33,12 @@ export function context(request) {
         return `${assetPath}/${asset}`
       }
 
-      const viteAssetPath = viteManifest?.[asset]?.file
-      return `${assetPath}/${viteAssetPath ?? asset}`
+      const file = viteManifest?.[asset]?.file ?? asset
+
+      // Built files are in assets/; the protected route serves that folder at its own path
+      return isOpenAsset(file)
+        ? `${assetPath}/${file}`
+        : `${protectedAssetPath}/${file.replace(/^assets\//, '')}`
     }
   }
 }
