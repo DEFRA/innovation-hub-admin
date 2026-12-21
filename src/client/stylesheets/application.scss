@@ -1,5 +1,5 @@
-@use "variables";
-@use "helpers";
+// The site's own stylesheet: the only one it loads
+@use "fonts";
 @use "core";
 @use "components";
 @use "partials";

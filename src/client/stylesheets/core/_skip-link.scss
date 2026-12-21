@@ -1,0 +1,16 @@
+@use "variables" as *;
+
+// Hidden until it has keyboard focus
+.app-skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 10px 15px;
+  transform: translateY(-100%);
+  color: $app-text;
+  background-color: $app-focus;
+
+  &:focus {
+    transform: none;
+  }
+}
