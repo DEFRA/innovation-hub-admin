@@ -8,6 +8,10 @@ Core delivery platform Node.js Frontend Template.
 
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
+- [Local stack](#local-stack)
+  - [Start order](#start-order)
+  - [Ports](#ports)
+  - [Settings](#settings)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
 - [Local Development](#local-development)
@@ -39,6 +43,66 @@ To use the correct version of Node.js for this application, via nvm:
 cd innovation-hub-admin
 nvm use
 ```
+
+## Local stack
+
+The whole platform runs on your machine. The backend
+([innovation-hub-backend](https://github.com/DEFRA/innovation-hub-backend)) runs in Docker with
+the stores, the made-up content and media, and a sign-in stub standing in for Defra's Entra ID.
+The frontend ([innovation-hub-frontend](https://github.com/DEFRA/innovation-hub-frontend)) and
+this service run with `npm run dev`.
+
+This service does not have sign-in yet. The stub already has an `admin` user, with the
+`Innovation.Admin` role it will need; the backend's README lists the stub's users.
+
+### Start order
+
+1. The backend's stack, from the backend repo: `docker compose up --build -d`. Its README's
+   "Local stack" section has the details.
+2. The frontend, from its repo: `npm run dev`. It takes port 3000.
+3. This service, on port 3002, so it does not clash with the frontend. Put the backend's shared
+   development token in `.env`, which is never committed, for its calls to the backend:
+
+   ```bash
+   echo 'BACKEND_DEVELOPMENT_TOKEN=local-development-token' > .env
+   PORT=3002 npm run dev
+   ```
+
+Then open <http://localhost:3002/>.
+
+`npm run dev` reloads the server when `src/server` or `src/config` change, and Vite serves the
+stylesheets and scripts as you edit them.
+
+This repo's own [compose.yml](./compose.yml) starts the same stores and sign-in stub, but not the
+backend. It uses the same ports as the backend's stack: run one or the other, not both.
+
+### Ports
+
+| Port  | What                                 |
+| :---- | :----------------------------------- |
+| 3000  | Frontend                             |
+| 3001  | Backend                              |
+| 3002  | This service (`PORT=3002`)           |
+| 4566  | Floci, standing in for AWS           |
+| 6379  | Redis, for sessions with `npm start` |
+| 8180  | Sign-in stub                         |
+| 27017 | MongoDB, used by the backend         |
+
+This service's default port is 3000, as in CDP, so set `PORT=3002` locally whenever the frontend
+is running.
+
+### Settings
+
+The defaults suit the local stack. The ones you might change:
+
+| Setting                     | Default                                               | What                                                                 |
+| :-------------------------- | :---------------------------------------------------- | :------------------------------------------------------------------- |
+| `PORT`                      | `3000`                                                | The port this service listens on: set `3002` locally                 |
+| `BACKEND_DEVELOPMENT_TOKEN` | none                                                  | The backend's shared development token. Local only: put it in `.env` |
+| `BACKEND_URL`               | `http://localhost:3001`                               | The backend                                                          |
+| `SESSION_CACHE_ENGINE`      | `memory` with `npm run dev`, `redis` with `npm start` | Where sessions are kept                                              |
+
+All settings, with their descriptions, are in [src/config/config.js](./src/config/config.js).
 
 ## Server-side Caching
 
@@ -176,8 +240,12 @@ A local environment with:
 - Floci (replacing Localstack) for AWS services (S3, SQS)
 - Redis
 - MongoDB
-- This service.
+- The sign-in stub
+- This service, in production mode, on port 3000.
 - A commented out backend example.
+
+It does not run the backend. To work on the whole platform, use the backend's stack instead: see
+[Local stack](#local-stack).
 
 ```bash
 docker compose up --build -d
