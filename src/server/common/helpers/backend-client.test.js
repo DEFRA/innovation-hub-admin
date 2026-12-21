@@ -21,7 +21,7 @@ describe('#createServiceTokenProvider', () => {
     })
 
     expect(provider).toBeInstanceOf(WebIdentityTokenProvider)
-    expect(provider.audience).toBe('innovation-hub-backend')
+    expect(provider.audience).toEqual(['innovation-hub-backend'])
   })
 
   test('uses the development token locally', async () => {

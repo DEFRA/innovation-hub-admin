@@ -25,7 +25,8 @@ export function createServiceTokenProvider({
     return new MockProvider({ token: developmentToken })
   }
 
-  return new WebIdentityTokenProvider({ audience })
+  // STS takes a list of audiences: a plain string would be silently dropped
+  return new WebIdentityTokenProvider({ audience: [audience] })
 }
 
 /**
