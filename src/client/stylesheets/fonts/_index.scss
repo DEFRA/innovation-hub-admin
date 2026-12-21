@@ -1,0 +1,19 @@
+// The four font families, served by this service rather than a font provider.
+// Each comes from its openly licensed Fontsource package, a devDependency.
+// These are plain CSS imports, so Vite resolves each font file and copies it
+// into the build with a hashed name.
+
+// Bricolage Grotesque: weight and optical size axes
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+
+// Inter: weight axis
+@import "@fontsource-variable/inter/index.css";
+
+// Open Sans: weight axis, upright and italic
+@import "@fontsource-variable/open-sans/wght.css";
+@import "@fontsource-variable/open-sans/wght-italic.css";
+
+// IBM Plex Mono: not variable, so each weight in use
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";

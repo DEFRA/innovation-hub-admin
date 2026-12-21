@@ -1,7 +1,18 @@
-@use "variables/colours" as *;
-
-// Example namespaced custom element style CSS classes
+@use "variables" as *;
 
 .app-header {
-  border-bottom-color: $app-light-grey;
+  padding: 15px 20px;
+  border-bottom: 1px solid $app-border;
+}
+
+.app-header__service-name {
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
