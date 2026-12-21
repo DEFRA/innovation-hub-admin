@@ -207,6 +207,49 @@ export const config = convict({
       default: isDevelopment
     }
   },
+  cdpEnvironment: {
+    doc: 'The CDP environment the app is running in, or "local" for local development',
+    format: [
+      'local',
+      'infra-dev',
+      'management',
+      'dev',
+      'test',
+      'perf-test',
+      'ext-test',
+      'prod'
+    ],
+    default: 'local',
+    env: 'ENVIRONMENT'
+  },
+  backend: {
+    url: {
+      doc: 'Base URL of the backend API',
+      format: 'url',
+      default: 'http://localhost:3001',
+      env: 'BACKEND_URL'
+    },
+    audience: {
+      doc: 'Audience of the service token sent to the backend: the backend checks it',
+      format: String,
+      default: 'innovation-hub-backend',
+      env: 'BACKEND_AUDIENCE'
+    },
+    timeoutMs: {
+      doc: 'How long to wait for the backend before giving up, in milliseconds',
+      format: 'nat',
+      default: 10000,
+      env: 'BACKEND_TIMEOUT_MS'
+    },
+    developmentToken: {
+      doc: 'Local development only: the shared token the local backend accepts in place of a web identity token, which local AWS emulators cannot issue. Refused in any CDP environment.',
+      format: String,
+      nullable: true,
+      sensitive: true,
+      default: null,
+      env: 'BACKEND_DEVELOPMENT_TOKEN'
+    }
+  },
   tracing: {
     header: {
       doc: 'Which header to track',
