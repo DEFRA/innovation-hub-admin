@@ -52,10 +52,16 @@ export const config = convict({
     default: path.resolve(dirname, '../..')
   },
   assetPath: {
-    doc: 'Asset path',
+    doc: 'Path of the open assets: the stylesheet and fonts',
     format: String,
     default: '/public',
     env: 'ASSET_PATH'
+  },
+  protectedAssetPath: {
+    doc: 'Path of every other built asset, which needs sign-in',
+    format: String,
+    default: '/assets',
+    env: 'PROTECTED_ASSET_PATH'
   },
   isProduction: {
     doc: 'If this application running in the production environment',

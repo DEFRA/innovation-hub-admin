@@ -46,11 +46,16 @@ describe('context and cache', () => {
       })
 
       beforeEach(() => {
-        // Return JSON string
-        mockReadFileSync.mockReturnValue(`{
-        "application.js": "javascripts/application.js",
-        "stylesheets/application.scss": "stylesheets/application.css"
-      }`)
+        mockReadFileSync.mockReturnValue(
+          JSON.stringify({
+            'src/client/javascripts/application.js': {
+              file: 'assets/application-abc123.js'
+            },
+            'src/client/stylesheets/application.scss': {
+              file: 'assets/applicationCss-def456.css'
+            }
+          })
+        )
 
         contextResult = contextImport.context(mockRequest)
       })
@@ -65,17 +70,25 @@ describe('context and cache', () => {
       })
 
       describe('With valid asset path', () => {
-        test('Should provide expected asset path', () => {
-          expect(contextResult.getAssetPath('application.js')).toBe(
-            '/public/application.js'
-          )
+        test('gives the stylesheet its open path', () => {
+          expect(
+            contextResult.getAssetPath(
+              'src/client/stylesheets/application.scss'
+            )
+          ).toBe('/public/assets/applicationCss-def456.css')
+        })
+
+        test('gives a script its protected path', () => {
+          expect(
+            contextResult.getAssetPath('src/client/javascripts/application.js')
+          ).toBe('/assets/application-abc123.js')
         })
       })
 
       describe('With invalid asset path', () => {
-        test('Should provide expected asset', () => {
+        test('gives any other file the protected path', () => {
           expect(contextResult.getAssetPath('an-image.png')).toBe(
-            '/public/an-image.png'
+            '/assets/an-image.png'
           )
         })
       })

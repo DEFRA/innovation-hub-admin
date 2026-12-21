@@ -29,23 +29,11 @@ export const router = {
 
       // Static assets
       if (!config.get('isProduction') && !config.get('isTest')) {
-        await (async () => {
-          const createViteServer = (await import('vite')).createServer
-          const vite = await createViteServer({
-            server: { middlewareMode: true },
-            appType: 'custom'
-          })
-
-          await server.register({
-            plugin: (await import('@defra/hapi-connect')).default,
-            options: {
-              path: '/public',
-              middleware: [vite.middlewares]
-            }
-          })
-        })()
+        await server.register(
+          (await import('./vite-dev-assets.js')).viteDevAssets
+        )
       } else {
-        server.register(serveStaticFiles)
+        await server.register(serveStaticFiles)
       }
     }
   }
