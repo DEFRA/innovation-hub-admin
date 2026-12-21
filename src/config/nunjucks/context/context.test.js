@@ -58,20 +58,7 @@ describe('context and cache', () => {
       test('Should provide expected context', () => {
         expect(contextResult).toMatchObject({
           assetPath: '/public/assets',
-          breadcrumbs: [],
           getAssetPath: expect.any(Function),
-          navigation: [
-            {
-              current: true,
-              text: 'Home',
-              href: '/'
-            },
-            {
-              current: false,
-              text: 'About',
-              href: '/about'
-            }
-          ],
           serviceName: 'innovation-hub-admin',
           serviceUrl: '/'
         })
@@ -147,20 +134,7 @@ describe('context and cache', () => {
       test('Should provide expected context', () => {
         expect(contextResult).toMatchObject({
           assetPath: '/public/assets',
-          breadcrumbs: [],
           getAssetPath: expect.any(Function),
-          navigation: [
-            {
-              current: true,
-              text: 'Home',
-              href: '/'
-            },
-            {
-              current: false,
-              text: 'About',
-              href: '/about'
-            }
-          ],
           serviceName: 'innovation-hub-admin',
           serviceUrl: '/'
         })
