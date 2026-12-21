@@ -2,12 +2,19 @@ import { MockProvider, WebIdentityTokenProvider } from '@defra/hapi-auth-oidc'
 
 import { createServer } from '#/server/server.js'
 import { config } from '#/config/config.js'
+import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 import {
   createClientAssertionProvider,
   endSession,
   roles,
   startSession
 } from './auth.js'
+
+const backend = { get: vi.fn() }
+
+vi.mock('#/server/common/helpers/backend-client.js', () => ({
+  getBackendClient: vi.fn()
+}))
 
 // A made-up access token: the session only reads its expiry
 function accessToken(expiresInSec) {
@@ -147,7 +154,11 @@ describe('#auth', () => {
     await server.stop({ timeout: 0 })
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    getBackendClient.mockReturnValue(backend)
+    // Never revoked, unless a test says otherwise
+    backend.get.mockResolvedValue({ statusCode: 404, payload: null })
+    await server.methods.sessionRevokedAt.cache.drop(admin.oid)
     refreshToken.mockImplementation(async (_request, token) => ({
       token,
       refreshed: false
@@ -355,6 +366,76 @@ describe('#auth', () => {
       await get('/test/sign-out', cookie)
 
       expect((await get('/test/whoami', cookie)).statusCode).toBe(302)
+    })
+  })
+
+  describe('when an admin ends the person’s sessions', () => {
+    const revokedAt = (msAgo) => ({
+      statusCode: 200,
+      payload: { revokedAt: new Date(Date.now() - msAgo).toISOString() }
+    })
+
+    test('asks the backend about this person, with the service token only', async () => {
+      const { cookie } = await signIn()
+
+      await get('/test/whoami', cookie)
+
+      expect(backend.get).toHaveBeenCalledWith(
+        `/sessions/revocations/${admin.oid}`
+      )
+    })
+
+    test('ends a session that started before the revocation', async () => {
+      const { cookie } = await signIn({ ageMs: 60_000 })
+      backend.get.mockResolvedValue(revokedAt(30_000))
+
+      const response = await get('/test/whoami', cookie)
+
+      expect(response.statusCode).toBe(302)
+      expect(response.headers.location).toBe(
+        '/auth/sign-in?redirect=%2Ftest%2Fwhoami'
+      )
+      // Ended, not just refused: a later answer from the backend does not bring it back
+      await server.methods.sessionRevokedAt.cache.drop(admin.oid)
+      backend.get.mockResolvedValue({ statusCode: 404, payload: null })
+      expect((await get('/test/whoami', cookie)).statusCode).toBe(302)
+    })
+
+    test('answers a file request without a session with 401 and no body', async () => {
+      const { cookie } = await signIn({ ageMs: 60_000 })
+      backend.get.mockResolvedValue(revokedAt(30_000))
+
+      const response = await get('/test/protected-file', cookie)
+
+      expect(response.statusCode).toBe(401)
+      expect(response.payload).toBe('')
+    })
+
+    test('keeps a session that started after the revocation', async () => {
+      const { cookie } = await signIn()
+      backend.get.mockResolvedValue(revokedAt(60_000))
+
+      expect((await get('/test/whoami', cookie)).statusCode).toBe(200)
+    })
+
+    test('asks the backend at most once while its answer is cached', async () => {
+      const { cookie } = await signIn()
+
+      await get('/test/whoami', cookie)
+      await get('/test/whoami', cookie)
+
+      expect(backend.get).toHaveBeenCalledTimes(1)
+    })
+
+    test('lets no one in when the backend cannot answer, and keeps the session', async () => {
+      const { cookie } = await signIn()
+      backend.get.mockResolvedValue({ statusCode: 503, payload: null })
+
+      const failed = await get('/test/whoami', cookie)
+      backend.get.mockResolvedValue({ statusCode: 404, payload: null })
+
+      expect(failed.statusCode).toBe(502)
+      expect((await get('/test/whoami', cookie)).statusCode).toBe(200)
     })
   })
 })
