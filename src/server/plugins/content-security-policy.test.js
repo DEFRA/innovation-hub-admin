@@ -12,12 +12,33 @@ describe('#contentSecurityPolicy', () => {
     await server.stop({ timeout: 0 })
   })
 
-  test('Should set the CSP policy header', async () => {
-    const resp = await server.inject({
-      method: 'GET',
-      url: '/'
-    })
+  test.each([
+    ['a page', '/', 200],
+    ['an unknown page', '/not-a-page', 404]
+  ])('sets the strict policy on %s', async (_name, url, statusCode) => {
+    const response = await server.inject({ method: 'GET', url })
+    const policy = response.headers['content-security-policy']
 
-    expect(resp.headers['content-security-policy']).toBeDefined()
+    expect(response.statusCode).toBe(statusCode)
+    expect(policy.split(';').sort()).toEqual([
+      "base-uri 'self'",
+      "connect-src 'self'",
+      "default-src 'self'",
+      "font-src 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "img-src 'self'",
+      "object-src 'none'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "worker-src 'self'"
+    ])
+  })
+
+  test('allows no inline code, nonces or other origins', async () => {
+    const response = await server.inject({ method: 'GET', url: '/' })
+    const policy = response.headers['content-security-policy']
+
+    expect(policy).not.toMatch(/unsafe-|nonce-|sha256-|https?:|data:/)
   })
 })
