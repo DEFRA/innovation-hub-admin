@@ -1,0 +1,42 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p><a href="/content/import" data-testid="import-link">Import a content package</a></p>
+
+  <h2>Versions</h2>
+  {% if versions.length %}
+    <p>The newest first. People see the active version.</p>
+    <ol data-testid="versions">
+      {% for version in versions %}
+        <li data-testid="version"{% if version.active %} aria-current="true"{% endif %}>
+          <p>
+            {{ version.createdAt | formatDate("d MMMM yyyy 'at' HH:mm") }}{% if version.active %} <strong data-testid="active">Active</strong>{% endif %}
+          </p>
+          <p>{{ version.origin }}.{% if version.contents %} {{ version.contents }}.{% endif %}{% if version.snapshotCommit %} From today’s site at {{ version.snapshotCommit }}{% if version.deltaCommit %}, updated to {{ version.deltaCommit }}{% endif %}.{% endif %}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p data-testid="no-versions">There is no content yet. Import a content package to add it.</p>
+  {% endif %}
+
+  <h2>Recent imports</h2>
+  {% if imports.length %}
+    <ol data-testid="imports">
+      {% for item in imports %}
+        <li data-testid="import">
+          <a href="/content/imports/{{ item.id }}">{{ item.fileName or "A package not yet uploaded" }}</a>,
+          started {{ item.startedAt | formatDate("d MMMM yyyy 'at' HH:mm") }}: {{ item.outcome }}
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p data-testid="no-imports">No content has been imported yet.</p>
+  {% endif %}
+
+  <p><a href="/">Back to admin home</a></p>
+{% endblock %}
