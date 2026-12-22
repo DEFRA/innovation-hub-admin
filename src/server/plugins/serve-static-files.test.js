@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { startServer } from '#/server/common/helpers/start-server.js'
+import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { config } from '#/config/config.js'
 import { signedIn } from '#/test-helpers/auth.js'
@@ -25,7 +25,8 @@ describe('#serveStaticFiles', () => {
   let server
 
   beforeAll(async () => {
-    server = await startServer()
+    server = await createServer()
+    await server.initialize()
   })
 
   afterAll(async () => {
