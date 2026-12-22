@@ -13,7 +13,8 @@
 
   <p>Find the person by the email they sign in with. Ending their sessions signs them out of the Innovation Hub and this service.</p>
 
-  <form method="get" action="/sessions" novalidate>
+  <form method="post" action="/sessions/search" novalidate>
+    <input type="hidden" name="crumb" value="{{ crumb }}">
     <label for="email">Email address</label>
     {% if emailError %}
       <p id="email-error" data-testid="email-error">{{ emailError }}</p>
