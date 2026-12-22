@@ -80,6 +80,14 @@ describe('#createBackendClient', () => {
           received = request
           return h.response().code(204)
         }
+      },
+      {
+        method: 'PUT',
+        path: '/content/state',
+        handler(request, h) {
+          received = request
+          return h.response().code(204)
+        }
       }
     ])
     await backend.start()
@@ -135,6 +143,18 @@ describe('#createBackendClient', () => {
     expect(response).toEqual({ statusCode: 204, payload: null })
     expect(received.payload).toEqual({ service: 'admin' })
     expect(received.headers['x-user-token']).toBe('Bearer made-up-access-token')
+  })
+
+  test('sends a PUT with its JSON payload', async () => {
+    const response = await client.put(
+      '/content/state',
+      { versionId: 'made-up-version' },
+      { userToken: 'made-up-access-token' }
+    )
+
+    expect(response).toEqual({ statusCode: 204, payload: null })
+    expect(received.method).toBe('put')
+    expect(received.payload).toEqual({ versionId: 'made-up-version' })
   })
 
   test('returns error responses to the caller', async () => {

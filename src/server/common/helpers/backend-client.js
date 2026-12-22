@@ -97,7 +97,9 @@ export function createBackendClient({
     request,
     get: (path, options) => request(path, { ...options, method: 'GET' }),
     post: (path, payload, options) =>
-      request(path, { ...options, method: 'POST', payload })
+      request(path, { ...options, method: 'POST', payload }),
+    put: (path, payload, options) =>
+      request(path, { ...options, method: 'PUT', payload })
   }
 }
 

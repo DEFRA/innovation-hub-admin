@@ -5,18 +5,35 @@
     text: heading
   }) }}
 
+  {% if switched == 'made-active' %}
+    <div role="status" data-testid="made-active">
+      <p>The version you chose is now active. People see it on their next page.</p>
+    </div>
+  {% elif switched == 'not-made-active' %}
+    <div role="alert" data-testid="not-made-active">
+      <p>The version could not be made active. An import may be running, or the version is no longer kept. The active version is marked below.</p>
+    </div>
+  {% endif %}
+
   <p><a href="/content/import" data-testid="import-link">Import a content package</a></p>
 
   <h2>Versions</h2>
   {% if versions.length %}
-    <p>The newest first. People see the active version.</p>
+    <p>The newest first. People see the active version. Making another version active changes what people see on their next page.</p>
     <ol data-testid="versions">
       {% for version in versions %}
         <li data-testid="version"{% if version.active %} aria-current="true"{% endif %}>
-          <p>
+          <p id="version-{{ loop.index }}">
             {{ version.createdAt | formatDate("d MMMM yyyy 'at' HH:mm") }}{% if version.active %} <strong data-testid="active">Active</strong>{% endif %}
           </p>
           <p>{{ version.origin }}.{% if version.contents %} {{ version.contents }}.{% endif %}{% if version.snapshotCommit %} From today’s site at {{ version.snapshotCommit }}{% if version.deltaCommit %}, updated to {{ version.deltaCommit }}{% endif %}.{% endif %}</p>
+          {% if not version.active %}
+            <form method="post" action="/content/active" data-testid="make-active-form">
+              <input type="hidden" name="crumb" value="{{ crumb }}">
+              <input type="hidden" name="versionId" value="{{ version.id }}">
+              <button type="submit" aria-describedby="version-{{ loop.index }}">Make active</button>
+            </form>
+          {% endif %}
         </li>
       {% endfor %}
     </ol>
