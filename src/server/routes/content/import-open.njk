@@ -1,0 +1,19 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p>Only one import can run at a time. Finish or follow the open one first.</p>
+
+  {% if open %}
+    <p data-testid="open-import">
+      <a href="/content/imports/{{ open.id }}">The open import</a>, started {{ open.startedAt | formatDate("d MMMM yyyy 'at' HH:mm") }}: {{ open.outcome }}.
+    </p>
+  {% endif %}
+
+  <p>An upload that is never used is closed after an hour.</p>
+
+  <p><a href="/content">Back to content</a></p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <ol data-testid="import-steps">
+    <li>Choose the content package: the zip file made by the export tool, up to {{ maxSize }}.</li>
+    <li>Upload it. It goes to a virus scan, and you come back to the import’s page.</li>
+    <li>When the scan has finished, start the import. The package is checked, then loaded.</li>
+    <li>If it all loads, the new content becomes active and people see it. If anything is wrong, nothing changes, and the page lists every problem.</li>
+  </ol>
+
+  <form method="post" action="{{ uploadUrl }}" enctype="multipart/form-data" data-testid="upload-form">
+    <label for="file">Content package</label>
+    <p id="file-hint">A zip file, up to {{ maxSize }}</p>
+    <input id="file" name="file" type="file" accept=".zip,application/zip" aria-describedby="file-hint" required>
+    <button type="submit">Upload</button>
+  </form>
+
+  <p><a href="/content">Back to content</a></p>
+{% endblock %}
