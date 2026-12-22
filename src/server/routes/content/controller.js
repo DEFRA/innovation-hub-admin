@@ -11,6 +11,9 @@ const uploadKey = 'contentUpload'
 // Shown on the import page after its "Start import" button was refused
 const notStartedKey = 'contentImportNotStarted'
 
+// Shown on the content page after a "Make active" button: `made-active` or `not-made-active`
+const switchedKey = 'contentVersionSwitched'
+
 // States in which an import is still going: its page offers "Check again"
 const runningStatuses = ['waiting-for-scan', 'checking', 'loading']
 
@@ -53,12 +56,53 @@ export const contentController = {
       }
     }
 
+    const [switched] = request.yar.flash(switchedKey)
+
     return h.view('content/index', {
       pageTitle: 'Content',
       heading: 'Content',
       versions: versions.payload.map(describeVersion),
-      imports: imports.payload.map(describeImport)
+      imports: imports.payload.map(describeImport),
+      switched
     })
+  }
+}
+
+/**
+ * Makes the chosen kept version active through the backend, which checks the admin role again,
+ * then back to the content page, which says whether it worked.
+ */
+export const makeActiveController = {
+  options: {
+    validate: {
+      payload: Joi.object({
+        crumb: Joi.string(),
+        versionId: Joi.string().max(100).required()
+      }),
+      failAction: () => {
+        throw Boom.badRequest()
+      }
+    }
+  },
+  async handler(request, h) {
+    const { statusCode } = await getBackendClient().put(
+      '/content/state',
+      { versionId: request.payload.versionId },
+      { userToken: request.auth.artifacts.accessToken }
+    )
+
+    if (statusCode === 204) {
+      request.yar.flash(switchedKey, 'made-active')
+    } else if (statusCode === 404 || statusCode === 409) {
+      // The version is no longer kept, or an import is running
+      request.yar.flash(switchedKey, 'not-made-active')
+    } else {
+      throw Boom.badGateway(
+        `The backend did not make the version active: ${statusCode}`
+      )
+    }
+
+    return h.redirect('/content')
   }
 }
 

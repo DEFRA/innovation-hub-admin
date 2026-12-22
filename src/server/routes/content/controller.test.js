@@ -4,7 +4,7 @@ import { createServer } from '#/server/server.js'
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 import { signedIn } from '#/test-helpers/auth.js'
 
-const backend = { get: vi.fn() }
+const backend = { get: vi.fn(), put: vi.fn() }
 
 vi.mock('#/server/common/helpers/backend-client.js', () => ({
   getBackendClient: vi.fn()
@@ -92,7 +92,7 @@ describe('#content page', () => {
     expect($('h1').text().trim()).toBe('Content')
     expect(texts($, '[data-testid="version"]')).toEqual([
       '1 March 2026 at 10:00 Active Imported by Made-up Admin. 4 items and 2 media files. From today’s site at 0182c27.',
-      '1 January 2026 at 09:00 Made-up content, loaded when the service started. 1 item and 1 media file.'
+      '1 January 2026 at 09:00 Made-up content, loaded when the service started. 1 item and 1 media file. Make active'
     ])
     expect($('[data-testid="version"][aria-current="true"]')).toHaveLength(1)
     expect($('[data-testid="version"][aria-current="true"]').text()).toContain(
@@ -168,9 +168,151 @@ describe('#content page', () => {
     expect((await open()).statusCode).toBe(502)
   })
 
+  test('offers to make each other version active, with the CSRF token', async () => {
+    const $ = load((await open()).result)
+    const forms = $('[data-testid="make-active-form"]')
+
+    expect(forms).toHaveLength(1)
+    expect(forms.closest('[data-testid="version"]').attr('aria-current')).toBe(
+      undefined
+    )
+    expect(forms.attr('method')).toBe('post')
+    expect(forms.attr('action')).toBe('/content/active')
+    expect(forms.find('input[name="versionId"]').val()).toBe('v1')
+    expect(forms.find('input[name="crumb"]').val()).toBeTruthy()
+    const button = forms.find('button')
+    expect(button.text()).toBe('Make active')
+    expect(
+      $(`#${button.attr('aria-describedby')}`)
+        .text()
+        .trim()
+    ).toBe('1 January 2026 at 09:00')
+  })
+
   test('is linked from the admin home', async () => {
     const response = await server.inject({ url: '/', auth: signedIn() })
 
     expect(load(response.result)('a[href="/content"]').text()).toBe('Content')
+  })
+})
+
+describe('POST /content/active', () => {
+  let server
+
+  beforeAll(async () => {
+    server = await createServer()
+    await server.initialize()
+  })
+
+  afterAll(async () => {
+    await server.stop({ timeout: 0 })
+  })
+
+  beforeEach(() => {
+    getBackendClient.mockReturnValue(backend)
+    backend.get.mockReset()
+    backend.put.mockReset()
+    backend.get.mockImplementation(async (path) =>
+      path === '/content/versions'
+        ? { statusCode: 200, payload: [imported, fixture] }
+        : { statusCode: 200, payload: [] }
+    )
+    backend.put.mockResolvedValue({ statusCode: 204, payload: null })
+  })
+
+  const cookiesFrom = (response, jar) => {
+    for (const header of response.headers['set-cookie'] ?? []) {
+      const [pair] = header.split(';')
+      const [name, value] = pair.split('=')
+      jar[name] = value
+    }
+    return jar
+  }
+  const cookieHeader = (jar) =>
+    Object.entries(jar)
+      .map(([name, value]) => `${name}=${value}`)
+      .join('; ')
+
+  async function get(url, jar) {
+    const response = await server.inject({
+      url,
+      auth: signedIn(),
+      headers: { cookie: cookieHeader(jar) }
+    })
+    cookiesFrom(response, jar)
+    return response
+  }
+
+  /** Opens the content page and presses the version's "Make active" button, as a browser would. */
+  async function makeActive(changes = {}) {
+    const jar = {}
+    const $ = load((await get('/content', jar)).result)
+    const form = $('[data-testid="make-active-form"]')
+    const response = await server.inject({
+      method: 'POST',
+      url: '/content/active',
+      auth: signedIn(),
+      headers: { cookie: cookieHeader(jar) },
+      payload: {
+        crumb: form.find('input[name="crumb"]').val(),
+        versionId: form.find('input[name="versionId"]').val(),
+        ...changes
+      }
+    })
+    cookiesFrom(response, jar)
+    return { response, jar }
+  }
+
+  test('makes the version active through the backend, then confirms it on the content page', async () => {
+    const { response, jar } = await makeActive()
+
+    expect(backend.put).toHaveBeenCalledExactlyOnceWith(
+      '/content/state',
+      { versionId: 'v1' },
+      { userToken: 'made-up-access-token' }
+    )
+    expect(response.statusCode).toBe(302)
+    expect(response.headers.location).toBe('/content')
+
+    const $ = load((await get('/content', jar)).result)
+    expect($('[data-testid="made-active"]').attr('role')).toBe('status')
+    expect($('[data-testid="not-made-active"]')).toHaveLength(0)
+
+    // Said once only
+    const again = load((await get('/content', jar)).result)
+    expect(again('[data-testid="made-active"]')).toHaveLength(0)
+  })
+
+  test.each([404, 409])(
+    'says so on the content page when the backend answers %i',
+    async (statusCode) => {
+      backend.put.mockResolvedValue({ statusCode, payload: null })
+      const { response, jar } = await makeActive()
+
+      expect(response.headers.location).toBe('/content')
+      const $ = load((await get('/content', jar)).result)
+      expect($('[data-testid="not-made-active"]').attr('role')).toBe('alert')
+      expect($('[data-testid="made-active"]')).toHaveLength(0)
+    }
+  )
+
+  test('refuses a post without the CSRF token', async () => {
+    const { response } = await makeActive({ crumb: 'not-the-token' })
+
+    expect(response.statusCode).toBe(403)
+    expect(backend.put).not.toHaveBeenCalled()
+  })
+
+  test('refuses a post with no version', async () => {
+    const { response } = await makeActive({ versionId: '' })
+
+    expect(response.statusCode).toBe(400)
+    expect(backend.put).not.toHaveBeenCalled()
+  })
+
+  test('answers 502 when the backend fails', async () => {
+    backend.put.mockResolvedValue({ statusCode: 500, payload: null })
+
+    expect((await makeActive()).response.statusCode).toBe(502)
   })
 })
