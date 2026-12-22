@@ -3,6 +3,7 @@ import { audit } from '@defra/cdp-auditing'
 
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 import { isSafeRedirect } from '#/server/common/helpers/is-safe-redirect.js'
+import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { endSession, roles, startSession } from '#/server/plugins/auth.js'
 
 // Where to go after sign-in, kept in the session while the person signs in
@@ -14,16 +15,43 @@ const service = 'admin'
 const allowedRoles = [roles.admin]
 
 /**
+ * Shown when sign-in cannot start or finish, with a link to try again that keeps the page the
+ * person asked for. The sign-in library turns a sign-in it could not complete, such as a callback
+ * whose state does not match, into a Boom error, and logs it: 400. Anything else comes from
+ * reaching the sign-in provider, such as its discovery document being unavailable: 503.
+ */
+function signInFailed(request, h, error, redirect) {
+  const unavailable = !Boom.isBoom(error)
+
+  if (unavailable) {
+    request.logger.error(error, 'Sign-in is not available')
+  }
+
+  return h
+    .view('auth/sign-in-failed', {
+      pageTitle: 'Sign-in did not work',
+      heading: 'Sign-in did not work',
+      tryAgain: `/auth/sign-in?redirect=${encodeURIComponent(redirect)}`
+    })
+    .code(unavailable ? statusCodes.serviceUnavailable : statusCodes.badRequest)
+}
+
+/**
  * Starts sign-in. `redirect` is kept only if it is a path on this service.
  */
 export const signInController = {
   options: { auth: false },
-  handler(request, h) {
+  async handler(request, h) {
     const { redirect } = request.query
+    const target = isSafeRedirect(redirect) ? redirect : '/'
 
-    request.yar.set(redirectKey, isSafeRedirect(redirect) ? redirect : '/')
+    request.yar.set(redirectKey, target)
 
-    return request.login(h)
+    try {
+      return await request.login(h)
+    } catch (error) {
+      return signInFailed(request, h, error, target)
+    }
   }
 }
 
@@ -36,7 +64,19 @@ export const signInController = {
 export const callbackController = {
   options: { auth: false, plugins: { crumb: false } },
   async handler(request, h) {
-    const tokens = await request.callback(h)
+    let tokens
+
+    try {
+      tokens = await request.callback(h)
+    } catch (error) {
+      return signInFailed(
+        request,
+        h,
+        error,
+        request.yar.get(redirectKey) ?? '/'
+      )
+    }
+
     const tokenRoles = tokens.claims.roles ?? []
 
     if (!allowedRoles.some((role) => tokenRoles.includes(role))) {
