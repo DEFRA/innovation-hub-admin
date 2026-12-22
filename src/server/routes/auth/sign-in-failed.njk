@@ -1,0 +1,10 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p data-testid="sign-in-failed-message">We could not sign you in. Sign-in may not be available at the moment, or it may have taken too long.</p>
+  <p><a href="{{ tryAgain }}" data-testid="sign-in-try-again">Try again</a></p>
+{% endblock %}

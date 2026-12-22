@@ -188,11 +188,67 @@ describe('#auth routes', () => {
     }
   )
 
-  test('a failed sign-in at the provider shows the error page', async () => {
-    oidc.callback.mockRejectedValue(Boom.unauthorized('state mismatch'))
-    const { callback } = await signIn('/')
+  describe('when sign-in does not work', () => {
+    const page = (response) => {
+      const $ = load(response.payload)
 
-    expect(callback.statusCode).toBe(401)
+      return {
+        heading: $('h1').text().trim(),
+        tryAgain: $('[data-testid="sign-in-try-again"]').attr('href')
+      }
+    }
+
+    test('a callback the library cannot complete answers 400, with a way to try again', async () => {
+      oidc.callback.mockRejectedValue(Boom.unauthorized('state mismatch'))
+      const { callback, cookie } = await signIn('/somewhere?a=1')
+
+      expect(callback.statusCode).toBe(400)
+      expect(page(callback)).toEqual({
+        heading: 'Sign-in did not work',
+        tryAgain: '/auth/sign-in?redirect=%2Fsomewhere%3Fa%3D1'
+      })
+      expect((await home(cookie)).statusCode).toBe(302)
+      expect(backend.post).not.toHaveBeenCalled()
+    })
+
+    test('a sign-in provider that cannot be reached at sign-in answers 503, keeping the page asked for', async () => {
+      oidc.login.mockRejectedValue(new TypeError('fetch failed'))
+      const start = await server.inject('/auth/sign-in?redirect=%2Fsomewhere')
+
+      expect(start.statusCode).toBe(503)
+      expect(page(start)).toEqual({
+        heading: 'Sign-in did not work',
+        tryAgain: '/auth/sign-in?redirect=%2Fsomewhere'
+      })
+    })
+
+    test('a sign-in provider that cannot be reached at the callback answers 503', async () => {
+      oidc.callback.mockRejectedValue(new TypeError('fetch failed'))
+      const { callback, cookie } = await signIn('/somewhere')
+
+      expect(callback.statusCode).toBe(503)
+      expect(page(callback).tryAgain).toBe(
+        '/auth/sign-in?redirect=%2Fsomewhere'
+      )
+      expect((await home(cookie)).statusCode).toBe(302)
+    })
+
+    test('the way to try again never leads to another site', async () => {
+      oidc.login.mockRejectedValue(new TypeError('fetch failed'))
+      const start = await server.inject(
+        `/auth/sign-in?redirect=${encodeURIComponent('https://evil.example.com')}`
+      )
+
+      expect(page(start).tryAgain).toBe('/auth/sign-in?redirect=%2F')
+    })
+
+    test('the page carries the protective headers', async () => {
+      oidc.login.mockRejectedValue(new TypeError('fetch failed'))
+      const start = await server.inject('/auth/sign-in')
+
+      expect(start.headers['x-robots-tag']).toBe('noindex, nofollow')
+      expect(start.headers['content-security-policy']).toBeDefined()
+    })
   })
 
   test('if the backend cannot record the sign-in, there is no session', async () => {
