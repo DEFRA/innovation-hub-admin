@@ -6,40 +6,34 @@ import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 // Shown after the redirect that follows ending someone's sessions
 const endedKey = 'sessionsEnded'
 
+// The email searched for, kept in the session across the redirect that follows a search, so it
+// is never in a URL: request logs record URLs, and must not hold personal data
+const searchKey = 'sessionsSearch'
+
 const emailSchema = Joi.string().trim().email().required()
 
+const page = {
+  pageTitle: 'End a person’s sessions',
+  heading: 'End a person’s sessions'
+}
+
 /**
- * Finds people who have signed in, by email. With no email it shows the form; with one it also
- * lists the matches, each with a button to end their sessions.
+ * Shows the form to find a person. After a search, or after ending someone's sessions, it also
+ * lists the people who signed in with the email searched for, each with a button to end their
+ * sessions. The backend audits each search.
  */
 export const findPersonController = {
   async handler(request, h) {
     const [ended] = request.yar.flash(endedKey)
-    const view = {
-      pageTitle: 'End a person’s sessions',
-      heading: 'End a person’s sessions',
-      ended
+    const [email] = request.yar.flash(searchKey)
+
+    if (email === undefined) {
+      return h.view('sessions/index', { ...page, ended })
     }
 
-    if (request.query.email === undefined) {
-      return h.view('sessions/index', view)
-    }
-
-    const { value: email, error } = emailSchema.validate(request.query.email)
-
-    if (error) {
-      return h
-        .view('sessions/index', {
-          ...view,
-          pageTitle: `Error: ${view.pageTitle}`,
-          email: request.query.email,
-          emailError: 'Enter an email address, like name@example.com'
-        })
-        .code(400)
-    }
-
-    const { statusCode, payload } = await getBackendClient().get(
-      `/people?email=${encodeURIComponent(email)}`,
+    const { statusCode, payload } = await getBackendClient().post(
+      '/people/search',
+      { email },
       { userToken: request.auth.artifacts.accessToken }
     )
 
@@ -47,7 +41,33 @@ export const findPersonController = {
       throw Boom.badGateway(`The backend could not find people: ${statusCode}`)
     }
 
-    return h.view('sessions/index', { ...view, email, people: payload })
+    return h.view('sessions/index', { ...page, ended, email, people: payload })
+  }
+}
+
+/**
+ * Takes the search as a form post, so the email is never in a URL, then goes back to the page
+ * to list the people found, so refreshing it does not send the form again.
+ */
+export const searchController = {
+  handler(request, h) {
+    const sent = request.payload?.email
+    const { value: email, error } = emailSchema.validate(sent)
+
+    if (error) {
+      return h
+        .view('sessions/index', {
+          ...page,
+          pageTitle: `Error: ${page.pageTitle}`,
+          email: sent,
+          emailError: 'Enter an email address, like name@example.com'
+        })
+        .code(400)
+    }
+
+    request.yar.flash(searchKey, email)
+
+    return h.redirect('/sessions')
   }
 }
 
@@ -87,7 +107,8 @@ export const endSessionsController = {
     }
 
     request.yar.flash(endedKey, { email })
+    request.yar.flash(searchKey, email)
 
-    return h.redirect(`/sessions?email=${encodeURIComponent(email)}`)
+    return h.redirect('/sessions')
   }
 }
