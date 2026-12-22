@@ -7,6 +7,7 @@ import { robots } from '../routes/robots/index.js'
 import { privacy } from '../routes/privacy/index.js'
 import { cookies } from '../routes/cookies/index.js'
 import { sessions } from '../routes/sessions/index.js'
+import { content } from '../routes/content/index.js'
 import { health } from '../routes/health/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { config } from '#/config/config.js'
@@ -26,7 +27,8 @@ export const router = {
         robots,
         privacy,
         cookies,
-        sessions
+        sessions,
+        content
       ])
 
       // Static assets
