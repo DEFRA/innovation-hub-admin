@@ -1,0 +1,72 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <p>{% if found.fileName %}{{ found.fileName }}, started{% else %}Started{% endif %} {{ found.startedAt | formatDate("d MMMM yyyy 'at' HH:mm") }}.</p>
+
+  <p data-testid="import-outcome"><strong>{{ found.outcome }}</strong></p>
+
+  {% if notStarted %}
+    <div role="alert" data-testid="not-started">
+      <p>The import could not start. Another import may be running, or this one has already started. Check its state below.</p>
+    </div>
+  {% endif %}
+
+  {% if found.status == 'waiting-for-scan' %}
+    <p>The file is being scanned for viruses. This usually takes under a minute.</p>
+  {% elif found.status == 'ready' %}
+    <p>The file is clean. Starting the import checks the package, then loads it. Nothing changes for people unless it all loads.</p>
+    <form method="post" action="/content/imports/{{ found.id }}/start" data-testid="start-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <button type="submit">Start import</button>
+    </form>
+  {% elif found.status == 'checking' %}
+    <p>The package is being checked.</p>
+  {% elif found.status == 'loading' %}
+    <p>The content is being loaded. It becomes active when loading finishes.</p>
+  {% elif found.status == 'complete' and found.unchanged %}
+    <p>Nothing was loaded, and the active version is unchanged.</p>
+  {% elif found.status == 'complete' %}
+    <p>The new content is active.</p>
+  {% elif found.status == 'failed' %}
+    <p>Nothing was loaded, and the active version is unchanged. Fix these problems in the package, then import it again.</p>
+    {% if found.errors and found.errors.length %}
+      <ul data-testid="import-errors">
+        {% for problem in found.errors %}
+          <li>{% if problem.where %}{{ problem.where }}: {% endif %}{{ problem.message }} ({{ problem.code }})</li>
+        {% endfor %}
+      </ul>
+      {% if found.errorCount > found.errors.length %}
+        <p data-testid="more-errors">And {{ found.errorCount - found.errors.length }} more problems, not listed. Fix these first, then import again to see the rest.</p>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+
+  {% if running %}
+    <p><a href="/content/imports/{{ found.id }}" data-testid="check-again">Check again</a></p>
+  {% endif %}
+
+  {% if summary and found.status == 'complete' %}
+    <h2>What the package holds</h2>
+    <ul data-testid="import-summary">
+      {% for kind in summary.items %}
+        <li>{{ kind.kind }}: {{ kind.count }}</li>
+      {% endfor %}
+      <li>{{ summary.media }}</li>
+    </ul>
+    {% if summary.unusedMedia.length %}
+      <h3>Media files not loaded</h3>
+      <p>No item uses these files, so they were left out:</p>
+      <ul data-testid="unused-media">
+        {% for path in summary.unusedMedia %}
+          <li>{{ path }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+
+  <p><a href="/content">Back to content</a></p>
+{% endblock %}

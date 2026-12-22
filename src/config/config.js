@@ -213,6 +213,13 @@ export const config = convict({
       default: isDevelopment
     }
   },
+  uploaderFormAction: {
+    doc: 'Local development only: the address of the local CDP uploader, which the content import form posts the package to. It is added to the form-action policy. In CDP the upload address is on this service’s own domain, so this is refused there.',
+    format: String,
+    nullable: true,
+    default: isProduction ? null : 'http://localhost:7337',
+    env: 'UPLOADER_FORM_ACTION'
+  },
   cdpEnvironment: {
     doc: 'The CDP environment the app is running in, or "local" for local development',
     format: [

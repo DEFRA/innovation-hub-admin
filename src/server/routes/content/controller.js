@@ -1,6 +1,22 @@
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
+
+// The upload this admin was given, kept in their session: the uploader sends them back to
+// /content/import/uploaded with nothing to say which upload it was, and a reload of the import
+// page shows the same upload again rather than being refused while it is open
+const uploadKey = 'contentUpload'
+
+// Shown on the import page after its "Start import" button was refused
+const notStartedKey = 'contentImportNotStarted'
+
+// States in which an import is still going: its page offers "Check again"
+const runningStatuses = ['waiting-for-scan', 'checking', 'loading']
+
+const importIdParams = Joi.object({
+  importId: Joi.string().guid().required()
+})
 
 // An import's state, in plain words
 export const importOutcomes = {
@@ -43,6 +59,191 @@ export const contentController = {
       versions: versions.payload.map(describeVersion),
       imports: imports.payload.map(describeImport)
     })
+  }
+}
+
+/**
+ * Asks the backend for an upload, then shows the form that posts the package straight to CDP's
+ * uploader. If the admin already has an upload that is still waiting for its file, it shows that
+ * one again. If someone else's import is open, it says so and links to it.
+ */
+export const importController = {
+  async handler(request, h) {
+    const backend = getBackendClient()
+    const userToken = request.auth.artifacts.accessToken
+    const kept = request.yar.get(uploadKey)
+
+    if (kept) {
+      const { statusCode, payload } = await backend.get(
+        `/content/imports/${kept.importId}`,
+        { userToken }
+      )
+
+      if (statusCode === 200 && payload.status === 'waiting-for-scan') {
+        return showUploadForm(h, kept)
+      }
+    }
+
+    const { statusCode, payload } = await backend.post(
+      '/content/imports',
+      {},
+      { userToken }
+    )
+
+    if (statusCode === 409) {
+      return showOpenImport(h, backend, userToken)
+    }
+
+    if (statusCode !== 201) {
+      throw Boom.badGateway(
+        `The backend did not start an upload: ${statusCode}`
+      )
+    }
+
+    const upload = {
+      importId: payload.importId,
+      uploadUrl: payload.uploadUrl,
+      maxFileSize: payload.maxFileSize
+    }
+    request.yar.set(uploadKey, upload)
+
+    return showUploadForm(h, upload)
+  }
+}
+
+function showUploadForm(h, { uploadUrl, maxFileSize }) {
+  return h.view('content/import', {
+    pageTitle: 'Import a content package',
+    heading: 'Import a content package',
+    uploadUrl,
+    maxSize: `${Math.floor(maxFileSize / (1000 * 1000))} MB`
+  })
+}
+
+async function showOpenImport(h, backend, userToken) {
+  const { statusCode, payload } = await backend.get('/content/imports', {
+    userToken
+  })
+  const open =
+    statusCode === 200
+      ? payload.find(
+          ({ status }) => status !== 'complete' && status !== 'failed'
+        )
+      : undefined
+
+  return h
+    .view('content/import-open', {
+      pageTitle: 'Another import is open',
+      heading: 'Another import is open',
+      open: open && describeImport(open)
+    })
+    .code(409)
+}
+
+/**
+ * Where the uploader sends the admin once it has the file: on to that import's page.
+ */
+export const uploadedController = {
+  handler(request, h) {
+    const upload = request.yar.get(uploadKey)
+
+    if (!upload) {
+      return h.redirect('/content')
+    }
+
+    request.yar.clear(uploadKey)
+
+    return h.redirect(`/content/imports/${upload.importId}`)
+  }
+}
+
+/**
+ * One import's state from the backend. While the backend waits for the scan, reading the import
+ * asks the uploader, so "Check again" moves it on.
+ */
+export const importStateController = {
+  options: {
+    validate: {
+      params: importIdParams,
+      failAction: () => {
+        throw Boom.notFound()
+      }
+    }
+  },
+  async handler(request, h) {
+    const { importId } = request.params
+    const { statusCode, payload } = await getBackendClient().get(
+      `/content/imports/${importId}`,
+      { userToken: request.auth.artifacts.accessToken }
+    )
+
+    if (statusCode === 404) {
+      throw Boom.notFound('No such import')
+    }
+
+    if (statusCode !== 200) {
+      throw Boom.badGateway(
+        `The backend did not give the import: ${statusCode}`
+      )
+    }
+
+    const [notStarted] = request.yar.flash(notStartedKey)
+    const found = describeImport(payload)
+
+    return h.view('content/import-state', {
+      pageTitle: `Import: ${found.outcome}`,
+      heading: 'Content import',
+      found,
+      running: runningStatuses.includes(found.status),
+      summary: payload.summary && describeSummary(payload.summary),
+      notStarted
+    })
+  }
+}
+
+/**
+ * Starts a ready import through the backend, which checks the admin role again and runs it after
+ * answering. Then back to the import's page, which follows it.
+ */
+export const startImportController = {
+  options: {
+    validate: {
+      params: importIdParams,
+      payload: Joi.object({ crumb: Joi.string() }),
+      failAction: () => {
+        throw Boom.badRequest()
+      }
+    }
+  },
+  async handler(request, h) {
+    const { importId } = request.params
+    const { statusCode } = await getBackendClient().post(
+      `/content/imports/${importId}/start`,
+      {},
+      { userToken: request.auth.artifacts.accessToken }
+    )
+
+    if (statusCode === 404) {
+      throw Boom.notFound('No such import')
+    }
+
+    if (statusCode === 409) {
+      request.yar.flash(notStartedKey, true)
+    } else if (statusCode !== 202) {
+      throw Boom.badGateway(
+        `The backend did not start the import: ${statusCode}`
+      )
+    }
+
+    return h.redirect(`/content/imports/${importId}`)
+  }
+}
+
+function describeSummary({ items = {}, media = 0, unusedMedia = [] }) {
+  return {
+    items: Object.entries(items).map(([kind, count]) => ({ kind, count })),
+    media: plural(media, 'media file'),
+    unusedMedia
   }
 }
 
