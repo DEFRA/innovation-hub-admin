@@ -1,0 +1,17 @@
+{#
+  The list of what is wrong with the answers, at the top of the page, as the GOV.UK Design
+  System's error summary. Each item links to its field. The error-summary script moves focus to it
+  when the page loads; without the script, role="alert" announces it.
+
+  params.errors  each { text, href }: what is wrong, and the field's id as #id
+#}
+<div class="app-error-summary" data-module="error-summary" data-testid="error-summary">
+  <div role="alert">
+    <h2 class="app-error-summary__title">There is a problem</h2>
+    <ul class="app-error-summary__list">
+      {% for error in params.errors %}
+        <li><a href="{{ error.href }}">{{ error.text }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>

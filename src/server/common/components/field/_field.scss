@@ -1,0 +1,60 @@
+// A form field's label, hint and error, as the GOV.UK Design System's form group, in the site's type.
+.app-field {
+  margin-bottom: var(--space-xl);
+}
+
+.app-field--error {
+  padding-left: var(--space-md);
+  border-left: 4px solid var(--error);
+}
+
+.app-field__heading {
+  margin: 0;
+}
+
+.app-field__label {
+  display: block;
+  margin-bottom: var(--space-xs);
+  font: 600 1.125rem/1.35 var(--font-body);
+}
+
+// The question as the page's heading, as the workshop page heads its page
+.app-field__label--heading {
+  margin-bottom: var(--space-sm);
+  font: 700 clamp(2rem, 4vw, 3.2rem) / 1 var(--font-display);
+}
+
+// Hints use the site's muted colour, which reads at 5.5:1 on the page
+.app-hint {
+  margin-bottom: var(--space-sm);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.app-error-message {
+  margin: 0 0 var(--space-sm);
+  color: var(--error);
+  font-weight: 700;
+}
+
+.app-field .app-input,
+.app-field .app-textarea {
+  margin-bottom: 0;
+}
+
+.app-input--error,
+.app-textarea--error {
+  border: 2px solid var(--error);
+}
+
+.app-input--width-10 {
+  max-width: 13ch;
+}
+
+.app-input--width-20 {
+  max-width: 24ch;
+}
+
+.app-input--width-30 {
+  max-width: 34ch;
+}

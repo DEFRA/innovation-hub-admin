@@ -1,0 +1,20 @@
+{#
+  News about the page or what someone just did, as the GOV.UK Design System's notification
+  banner. A success banner is announced, and the notification-banner script moves focus to it.
+
+  params.id       the banner's id; its title takes it with -title
+  params.type     success, for the outcome of what someone did; important if not given
+  params.title    the banner's title; "Success" or "Important" if not given
+  params.heading  the news itself
+  params.text     more about it, if needed
+#}
+{% set success = params.type == 'success' %}
+<div class="app-notification-banner{% if success %} app-notification-banner--success{% endif %}" role="{{ 'alert' if success else 'region' }}" aria-labelledby="{{ params.id }}-title" data-module="notification-banner" data-testid="notification-banner">
+  <div class="app-notification-banner__header">
+    <h2 class="app-notification-banner__title" id="{{ params.id }}-title">{{ params.title or ('Success' if success else 'Important') }}</h2>
+  </div>
+  <div class="app-notification-banner__content">
+    <p class="app-notification-banner__heading">{{ params.heading }}</p>
+    {% if params.text %}<p>{{ params.text }}</p>{% endif %}
+  </div>
+</div>

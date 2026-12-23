@@ -1,6 +1,13 @@
 {% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "button/macro.njk" import appButton %}
 
 {% block content %}
+  {% if emailError %}
+    {{ appErrorSummary({ errors: [{ text: emailError, href: '#email' }] }) }}
+  {% endif %}
+
   {{ appHeading({
     text: heading
   }) }}
@@ -15,12 +22,17 @@
 
   <form method="post" action="/sessions/search" novalidate>
     <input type="hidden" name="crumb" value="{{ crumb }}">
-    <label class="app-label" for="email">Email address</label>
-    {% if emailError %}
-      <p id="email-error" data-testid="email-error">{{ emailError }}</p>
-    {% endif %}
-    <input class="app-input" id="email" name="email" type="email" autocomplete="off" spellcheck="false" value="{{ email }}"{% if emailError %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
-    <button class="text-button" type="submit">Find</button>
+    {{ appTextInput({
+      id: 'email',
+      label: 'Email address',
+      type: 'email',
+      autocomplete: 'off',
+      spellcheck: false,
+      value: email,
+      error: emailError,
+      width: 30
+    }) }}
+    {{ appButton({ text: 'Find' }) }}
   </form>
 
   {% if people %}
@@ -34,7 +46,7 @@
               <input type="hidden" name="crumb" value="{{ crumb }}">
               <input type="hidden" name="oid" value="{{ person.oid }}">
               <input type="hidden" name="email" value="{{ person.email }}">
-              <button class="text-button" type="submit">End {{ person.name }}’s sessions</button>
+              {{ appButton({ text: 'End ' + person.name + '’s sessions', variant: 'warning' }) }}
             </form>
           </li>
         {% endfor %}

@@ -1,0 +1,19 @@
+// A short status, as the GOV.UK Design System's tag, in the site's mono labels and colours.
+// The site's dark text reads at 6.5:1 or more on each colour.
+.app-tag {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--offwhite);
+  font: 600 0.75rem/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+@each $colour in (yellow, green, cyan, blue, coral, pink, lavender, orange) {
+  .app-tag--#{$colour} {
+    background: var(--#{$colour});
+    color: var(--foreground);
+  }
+}

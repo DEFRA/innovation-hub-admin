@@ -1,0 +1,4 @@
+{% macro appField(params) %}
+    {%- set fieldContent = caller() if caller else "" -%}
+    {%- include "./template.njk" -%}
+{% endmacro %}
