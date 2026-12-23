@@ -24,7 +24,7 @@ describe('#homeController', () => {
     const $ = load(result)
 
     expect(statusCode).toBe(statusCodes.ok)
-    expect($('title').text()).toContain('Admin |')
+    expect($('title').text()).toBe('Innovation Hub admin')
     expect($('h1').text().trim()).toBe('Innovation Hub admin')
     expect($('[data-testid="signed-in-as"]').text()).toBe(
       'You are signed in as Test Admin.'

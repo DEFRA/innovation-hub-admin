@@ -80,8 +80,8 @@ describe('every route', () => {
       } else {
         // A form post cannot be replayed after sign-in, so it gets the 401 error page
         expect(answer).toEqual({ name, statusCode: statusCodes.unauthorized })
-        expect(load(response.payload)('title').text()).toMatch(
-          /^Unauthorized \|/
+        expect(load(response.payload)('title').text()).toBe(
+          'Unauthorized / Innovation Hub admin'
         )
       }
     }

@@ -32,7 +32,7 @@ describe('#cookiesController', () => {
     const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.ok)
-    expect($('title').text()).toMatch(/^Cookies \|/)
+    expect($('title').text()).toBe('Cookies / Innovation Hub admin')
     expect($('h1').text().trim()).toBe('Cookies')
   })
 

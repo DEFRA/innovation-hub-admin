@@ -26,7 +26,8 @@ export function context(request) {
 
   return {
     assetPath: `${assetPath}/assets`,
-    serviceName: config.get('serviceName'),
+    // The name people see; the logs keep the service's ID
+    serviceName: config.get('serviceDisplayName'),
     serviceUrl: '/',
     getAssetPath(asset) {
       if (!config.get('isProduction')) {

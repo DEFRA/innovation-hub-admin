@@ -20,7 +20,7 @@ describe('#privacyController', () => {
     const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.ok)
-    expect($('title').text()).toMatch(/^Privacy notice \|/)
+    expect($('title').text()).toBe('Privacy notice / Innovation Hub admin')
     expect($('h1').text().trim()).toBe('Privacy notice')
   })
 

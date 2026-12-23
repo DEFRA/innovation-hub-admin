@@ -123,6 +123,7 @@ The defaults suit the local stack. The ones you might change:
 | `SESSION_REVOCATION_CACHE_MS` | `60000`                                                           | How long to keep the backend's answer to whether an admin ended a person's sessions                                                            |
 | `SESSION_CACHE_ENGINE`        | `memory` with `npm run dev`, `redis` with `npm start`             | Where sessions are kept                                                                                                                        |
 | `UPLOADER_FORM_ACTION`        | `http://localhost:7337` with `npm run dev`, none with `npm start` | The local CDP uploader, which the content import form posts to. Local only: refused in CDP, where uploads go through this service's own domain |
+| `SERVICE_DISPLAY_NAME`        | `Innovation Hub admin`                                            | The service's name in every page's header and title. The logs keep the service's ID                                                            |
 
 All settings, with their descriptions, are in [src/config/config.js](./src/config/config.js).
 

@@ -20,7 +20,11 @@ describe('#accessRefusedController', () => {
     const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.forbidden)
-    expect($('title').text()).toContain('You do not have access')
+    expect($('title').text()).toBe(
+      'You do not have access / Innovation Hub admin'
+    )
+    // The service's name as people see it, not its ID
+    expect($('.app-header__service-name').text()).toBe('Innovation Hub admin')
     expect($('h1').text().trim()).toBe('You do not have access')
     expect($('[data-testid="access-refused-reason"]').text()).toContain(
       'does not have the admin role this service needs'

@@ -23,7 +23,7 @@ describe('#errors', () => {
     })
 
     expect(result).toEqual(
-      expect.stringContaining('Page not found | innovation-hub-admin')
+      expect.stringContaining('Page not found / Innovation Hub admin')
     )
     expect(statusCode).toBe(statusCodes.notFound)
   })
