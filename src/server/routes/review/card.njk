@@ -1,0 +1,64 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "summary-list/macro.njk" import appSummaryList %}
+{% from "tag/macro.njk" import appTag %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: cardTitle, caption: 'Review' }) }}
+
+  <p data-testid="card-status">{{ appTag(statusTag) }}</p>
+  {% if card.organisation %}
+    <p>Written for {{ card.organisation }}{% if card.authorName %} by {{ card.authorName }}{% endif %}.</p>
+  {% endif %}
+
+  <ul data-testid="review-links">
+    <li><a href="{{ previewHref }}">Preview the card as readers will see it</a></li>
+    <li><a href="/cards/{{ card.id }}/history">The card’s history</a></li>
+    {% if sent %}<li><a href="/cards/{{ card.id }}">Correct its wording</a></li>{% endif %}
+  </ul>
+
+  <h2>Its place in the pack</h2>
+  {% set canPlace = sent or card.status == 'published' %}
+  {{ appSummaryList({ rows: [
+    { key: 'Where it goes', value: place or 'Not chosen yet', actions: [{ href: '/review/' + card.id + '/place', text: 'Change' if place else 'Choose', visuallyHiddenText: 'where it goes' }] if canPlace else [] },
+    { key: 'Its illustration', value: 'Chosen, shown below' if drawing else 'Not chosen yet', actions: [{ href: '/review/' + card.id + '/place', text: 'Change' if drawing else 'Choose', visuallyHiddenText: 'its illustration' }] if canPlace else [] }
+  ] }) }}
+  {% if drawing %}
+    <img class="app-drawing" src="{{ drawing.src }}" alt="" data-testid="drawing">
+  {% endif %}
+
+  {% if sent %}
+    <h2>Publish it or return it</h2>
+    {% if canApprove %}
+      <p>Approving publishes the card at once, in its place, for every reader.</p>
+      <form method="post" action="/review/{{ card.id }}/approve" data-testid="approve-form">
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <input type="hidden" name="revision" value="{{ card.revision }}">
+        <div class="app-button-group">
+          {{ appButton({ text: 'Approve and publish' }) }}
+          {{ appButton({ text: 'Return it with comments', href: '/review/' + card.id + '/return', variant: 'secondary' }) }}
+        </div>
+      </form>
+    {% else %}
+      <p data-testid="cannot-approve">{% if not authoringOn %}Cards cannot be published until an admin switches card writing on.{% else %}Choose where it goes and its illustration before you approve it.{% endif %}</p>
+      {{ appButton({ text: 'Return it with comments', href: '/review/' + card.id + '/return', variant: 'secondary' }) }}
+    {% endif %}
+  {% endif %}
+
+  <h2>Its answers</h2>
+  {% for section in sections %}
+    <h3>{{ section.title }}</h3>
+    {{ appSummaryList({ rows: section.rows }) }}
+  {% endfor %}
+
+  <p><a href="/review">Back to the cards to review</a></p>
+{% endblock %}

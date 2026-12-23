@@ -17,6 +17,12 @@
     </ul>
   {% endif %}
 
+  {% if reviews %}
+    <ul data-testid="review-tasks">
+      <li><a href="/review">Review cards</a></li>
+    </ul>
+  {% endif %}
+
   {% if isAdmin %}
     <ul data-testid="admin-tasks">
       <li><a href="/content">Content</a></li>

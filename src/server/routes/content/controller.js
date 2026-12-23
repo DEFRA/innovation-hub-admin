@@ -297,13 +297,23 @@ function describeVersion(version) {
 
   return {
     ...version,
-    origin:
-      version.source === 'import'
-        ? `Imported by ${version.importedBy?.name ?? 'someone who has not signed in since'}`
-        : 'Made-up content, loaded when the service started',
+    origin: originOf(version),
     contents: version.counts
       ? `${plural(items, 'item')} and ${plural(media, 'media file')}`
       : null
+  }
+}
+
+const someoneGone = 'someone who has not signed in since'
+
+function originOf(version) {
+  switch (version.source) {
+    case 'import':
+      return `Imported by ${version.importedBy?.name ?? someoneGone}`
+    case 'publish':
+      return `Made by publishing a card, by ${version.publishedBy?.name ?? someoneGone}`
+    default:
+      return 'Made-up content, loaded when the service started'
   }
 }
 

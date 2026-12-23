@@ -213,3 +213,7 @@ export function sectionStatus(section, card) {
 
 export const isEditable = (card) =>
   ['draft', 'returned'].includes(card.change?.status ?? card.status)
+
+/** A card, or change, sent for review: an editor may correct its wording (FR-018). */
+export const isSent = (card) =>
+  (card.change?.status ?? card.status) === 'submitted'

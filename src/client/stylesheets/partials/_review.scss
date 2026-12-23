@@ -1,0 +1,30 @@
+// The editor's review pages: the pack's drawings, to choose one for a card
+.app-drawing {
+  display: block;
+  width: 12rem;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: var(--space-lg);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--offwhite);
+}
+
+.app-drawing--small {
+  width: 6rem;
+  margin-bottom: var(--space-xs);
+}
+
+.app-drawings__heading {
+  margin: 0;
+}
+
+.app-drawings__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-md);
+}
+
+.app-drawings__item {
+  margin-bottom: 0;
+}

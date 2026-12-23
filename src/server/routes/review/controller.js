@@ -1,0 +1,493 @@
+import Boom from '@hapi/boom'
+import Joi from 'joi'
+
+import { config } from '#/config/config.js'
+import { getBackendClient } from '#/server/common/helpers/backend-client.js'
+import {
+  answerSections,
+  idParams,
+  loadCard,
+  previewUrl,
+  statusTag,
+  titleOf,
+  token
+} from '#/server/routes/cards/controller.js'
+import { isSent } from '#/server/routes/cards/form.js'
+
+/**
+ * Review (FR-016 to FR-021): an editor reads the cards sent for review, returns one with comments
+ * or places it, chooses its drawing and approves it, which publishes it.
+ */
+
+// Shown after the redirect that follows returning or placing a card
+const noticeKey = 'reviewNotice'
+
+const reviewUrl = (id, rest = '') => `/review/${id}${rest}`
+const readerUrl = (path) => new URL(path, config.get('frontendUrl')).href
+const drawingUrl = (address) => `/review/drawings/${address.split('/').pop()}`
+
+const staleMessage =
+  'Someone else changed this card after you opened it, so nothing was done. Open it again to see their changes'
+
+async function backendGet(request, path, what) {
+  const { statusCode, payload } = await getBackendClient().get(
+    path,
+    token(request)
+  )
+  if (statusCode !== 200) {
+    throw Boom.badGateway(`The backend could not give ${what}: ${statusCode}`)
+  }
+  return payload
+}
+
+const cardRow = (card) => ({
+  ...card,
+  title: titleOf(card),
+  statusTag: statusTag(card)
+})
+
+// --- The list --------------------------------------------------------------------------------
+
+/** The cards waiting for review, oldest first, then the published ones. */
+export const listController = {
+  async handler(request, h) {
+    const [waiting, published, authoring] = await Promise.all([
+      backendGet(request, '/playcards?status=submitted', 'the cards sent'),
+      backendGet(request, '/playcards?status=published', 'the published cards'),
+      backendGet(request, '/content/authoring', 'whether cards can be approved')
+    ])
+    const [notice] = request.yar.flash(noticeKey)
+
+    return h.view('review/list', {
+      pageTitle: 'Review cards',
+      notice,
+      authoringOn: authoring.on,
+      waiting: waiting.map(cardRow),
+      published: published
+        .map(cardRow)
+        .sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+    })
+  }
+}
+
+// --- One card --------------------------------------------------------------------------------
+
+/** Where the card is placed, in words, from the areas' places. */
+function placeText(card, places) {
+  if (!card.placement) return undefined
+  const { area, group, position } = card.placement
+  const place = places.find((each) => each.area === area)
+  const name = place?.name ?? area
+  const inGroup = place?.groups?.[group]
+  if (!inGroup) return name
+  const before = inGroup.entries[position - 1]
+  return `${name}, in ${inGroup.name}, ${before ? `after ${before.title}` : 'first'}`
+}
+
+async function showCard(request, h, card, { problems = [], stale } = {}) {
+  const [places, drawings, authoring] = await Promise.all([
+    backendGet(request, '/playcards/areas', 'the areas'),
+    backendGet(request, '/playcards/illustrations', 'the drawings'),
+    backendGet(request, '/content/authoring', 'whether cards can be approved')
+  ])
+  const drawing = drawings.find(({ path }) => path === card.illustration)
+  const sent = isSent(card)
+  const canApprove =
+    sent && authoring.on && Boolean(card.placement && card.illustration)
+
+  const errorList = [
+    ...(stale ? [{ text: staleMessage, href: reviewUrl(card.id) }] : []),
+    ...problems.map(({ field, message }) => ({
+      text: message,
+      href:
+        field === 'placement' || field === 'illustration' || field === 'area'
+          ? reviewUrl(card.id, '/place')
+          : `/cards/${card.id}`
+    }))
+  ]
+  const [notice] = request.yar.flash(noticeKey)
+
+  return h
+    .view('review/card', {
+      pageTitle: `${errorList.length ? 'Error: ' : ''}Review / ${titleOf(card)}`,
+      card,
+      cardTitle: titleOf(card),
+      statusTag: statusTag(card),
+      notice,
+      errorList,
+      sent,
+      authoringOn: authoring.on,
+      canApprove,
+      previewHref: previewUrl(card.id),
+      place: placeText(card, places),
+      drawing: drawing && { src: drawingUrl(drawing.address) },
+      sections: answerSections(card)
+    })
+    .code(stale ? 409 : errorList.length ? 400 : 200)
+}
+
+/** The card to review: its preview, place, drawing and answers, and what can be done next. */
+export const cardController = {
+  options: idParams(),
+  async handler(request, h) {
+    return showCard(request, h, await loadCard(request))
+  }
+}
+
+// --- Return ----------------------------------------------------------------------------------
+
+function showReturn(h, card, { comments = '', error, stale } = {}) {
+  const errorList = [
+    ...(stale ? [{ text: staleMessage, href: reviewUrl(card.id) }] : []),
+    ...(error ? [{ text: error, href: '#comments' }] : [])
+  ]
+  return h
+    .view('review/return', {
+      pageTitle: `${errorList.length ? 'Error: ' : ''}Return ${titleOf(card)}`,
+      card,
+      cardTitle: titleOf(card),
+      comments,
+      error,
+      errorList
+    })
+    .code(stale ? 409 : error ? 400 : 200)
+}
+
+/** Asks for the comments the author will see with the card. */
+export const returnFormController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    return isSent(card) ? showReturn(h, card) : h.redirect(reviewUrl(card.id))
+  }
+}
+
+const mostComments = 2000
+
+export const returnController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    if (!isSent(card)) {
+      return h.redirect(reviewUrl(card.id))
+    }
+    const comments = (request.payload?.comments ?? '').replace(/\r\n/g, '\n')
+    if (comments.trim() === '') {
+      return showReturn(h, card, {
+        comments,
+        error: 'Enter your comments for the author'
+      })
+    }
+    if (comments.length > mostComments) {
+      return showReturn(h, card, {
+        comments,
+        error: `Your comments must be ${mostComments.toLocaleString('en-GB')} characters or fewer`
+      })
+    }
+
+    const { statusCode, payload } = await getBackendClient().post(
+      `/playcards/${card.id}/return`,
+      { revision: Number(request.payload?.revision), comments },
+      token(request)
+    )
+    if (statusCode === 200) {
+      request.yar.flash(
+        noticeKey,
+        `${titleOf(card)} is returned to its author with your comments`
+      )
+      return h.redirect('/review')
+    }
+    if (statusCode === 409 && payload?.stale) {
+      return showReturn(h, card, { comments, stale: true })
+    }
+    if (statusCode === 409) {
+      return h.redirect(reviewUrl(card.id))
+    }
+    throw Boom.badGateway(`The backend did not return the card: ${statusCode}`)
+  }
+}
+
+// --- Place -----------------------------------------------------------------------------------
+
+/** A place's value in the form: its area, then its group and position in a themes area. */
+const placeValue = ({ area, group, position }) =>
+  [area, group, position].filter((part) => part !== undefined).join(':')
+
+function parsePlace(value) {
+  const [area, group, position] = (value ?? '').split(':')
+  if (!/^[a-z0-9-]{1,64}$/.test(area ?? '')) return undefined
+  const number = (text) =>
+    text !== undefined && /^\d{1,3}$/.test(text) ? Number(text) : undefined
+  return { area, group: number(group), position: number(position) }
+}
+
+/** The places an editor can choose: each area that takes a card, and each place in a group. */
+function placeChoices(places) {
+  return places
+    .filter((place) => !place.refused)
+    .map((place) => ({
+      name: place.name,
+      key: place.area,
+      choices: place.groups
+        ? place.groups.flatMap((group, index) =>
+            [undefined, ...group.entries].map((entry, position) => ({
+              value: placeValue({ area: place.area, group: index, position }),
+              text: entry
+                ? `In ${group.name}, after ${entry.title}`
+                : `In ${group.name}, first`
+            }))
+          )
+        : [
+            {
+              value: placeValue({ area: place.area }),
+              text:
+                place.role === 'flavour'
+                  ? `As a flavour of ${place.name}, after the others`
+                  : `As a card in ${place.name}, after the others`
+            }
+          ]
+    }))
+}
+
+/** A drawing's name: the cards that use it, or its file's name if none does yet. */
+function drawingName({ path, usedBy }) {
+  return usedBy.length > 0
+    ? usedBy
+        .map(({ number, title }) => [number, title].filter(Boolean).join(' '))
+        .join('; ')
+    : `${path
+        .split('/')
+        .pop()
+        .replace(/\.svg$/, '')}, not used by a card yet`
+}
+
+async function showPlace(
+  request,
+  h,
+  card,
+  { chosen, problems = [], stale } = {}
+) {
+  const [places, drawings] = await Promise.all([
+    backendGet(request, '/playcards/areas', 'the areas'),
+    backendGet(request, '/playcards/illustrations', 'the drawings')
+  ])
+  const published = card.status === 'published'
+  const current = chosen ?? {
+    place: card.placement ? placeValue(card.placement) : undefined,
+    illustration: card.illustration
+  }
+  const errorFor = (field) =>
+    problems.find((problem) => problem.field === field)?.message
+
+  const choices = placeChoices(places)
+  // A published card in an area that takes no new cards, such as a fixed layout or a full hub,
+  // can keep its place there
+  const where = published && card.placement && placeValue(card.placement)
+  const keepPlace =
+    where &&
+    !choices.some((area) =>
+      area.choices.some((choice) => choice.value === where)
+    )
+      ? where
+      : undefined
+  // The first radio takes the id the error summary links to
+  const areas = choices.map((area, index) => ({
+    ...area,
+    idPrefix: index === 0 && !keepPlace ? 'place' : `place-${area.key}`
+  }))
+  const placeError = errorFor('area')
+  const illustrationError = errorFor('illustration')
+  const errorList = [
+    ...(stale ? [{ text: staleMessage, href: reviewUrl(card.id) }] : []),
+    ...(placeError ? [{ text: placeError, href: '#place' }] : []),
+    ...(illustrationError
+      ? [{ text: illustrationError, href: '#illustration' }]
+      : [])
+  ]
+
+  return h
+    .view('review/place', {
+      pageTitle: `${errorList.length ? 'Error: ' : ''}Place ${titleOf(card)}`,
+      card,
+      cardTitle: titleOf(card),
+      published,
+      keepPlace,
+      chosenPlace: current.place,
+      areas,
+      fixed: places.filter((place) => place.refused),
+      drawings: drawings.map((drawing) => ({
+        value: drawing.path,
+        src: drawingUrl(drawing.address),
+        checked: drawing.path === current.illustration,
+        name: drawingName(drawing)
+      })),
+      placeError,
+      illustrationError,
+      errorList
+    })
+    .code(stale ? 409 : errorList.length ? 400 : 200)
+}
+
+/** Where the card goes in the pack, and its drawing. */
+export const placeFormController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    if (!isSent(card) && card.status !== 'published') {
+      return h.redirect(reviewUrl(card.id))
+    }
+    return showPlace(request, h, card)
+  }
+}
+
+export const placeController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    if (!isSent(card) && card.status !== 'published') {
+      return h.redirect(reviewUrl(card.id))
+    }
+    const chosen = {
+      place: request.payload?.place,
+      illustration: request.payload?.illustration
+    }
+    const place = parsePlace(chosen.place)
+    const problems = [
+      ...(place
+        ? []
+        : [{ field: 'area', message: 'Choose where the card goes' }]),
+      ...(chosen.illustration
+        ? []
+        : [{ field: 'illustration', message: 'Choose its illustration' }])
+    ]
+    if (problems.length > 0) {
+      return showPlace(request, h, card, { chosen, problems })
+    }
+
+    const { statusCode, payload } = await getBackendClient().put(
+      `/playcards/${card.id}/placement`,
+      {
+        revision: Number(request.payload?.revision),
+        area: place.area,
+        ...(place.group !== undefined && { group: place.group }),
+        ...(place.position !== undefined && { position: place.position }),
+        illustration: chosen.illustration
+      },
+      token(request)
+    )
+    if (statusCode === 200) {
+      request.yar.flash(
+        noticeKey,
+        card.status === 'published'
+          ? `${titleOf(card)} is published in its new place`
+          : `${titleOf(card)} is placed. Approve it when you are ready`
+      )
+      return h.redirect(reviewUrl(card.id))
+    }
+    if (statusCode === 400) {
+      return showPlace(request, h, card, {
+        chosen,
+        problems: payload?.problems ?? [
+          { field: 'area', message: payload?.message }
+        ]
+      })
+    }
+    if (statusCode === 409 && payload?.stale) {
+      return showPlace(request, h, card, { chosen, stale: true })
+    }
+    if (statusCode === 409) {
+      return showCard(request, h, card, {
+        problems: [{ field: 'card', message: payload?.message }]
+      })
+    }
+    throw Boom.badGateway(`The backend did not place the card: ${statusCode}`)
+  }
+}
+
+// --- Approve ---------------------------------------------------------------------------------
+
+/** Approves the card, which publishes it, then says so with links to see it. */
+export const approveController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    const { statusCode, payload } = await getBackendClient().post(
+      `/playcards/${card.id}/approve`,
+      { revision: Number(request.payload?.revision) },
+      token(request)
+    )
+
+    if (statusCode === 200) {
+      return h.view('review/approved', {
+        pageTitle: `${titleOf(payload)} is published`,
+        cardTitle: titleOf(payload),
+        pageHref: readerUrl(payload.path),
+        areaHref: readerUrl(`/area/${payload.placement.area}`)
+      })
+    }
+    if (statusCode === 400) {
+      return showCard(request, h, card, { problems: payload?.problems ?? [] })
+    }
+    if (statusCode === 409 && payload?.stale) {
+      return showCard(request, h, card, { stale: true })
+    }
+    if (statusCode === 409) {
+      return showCard(request, h, card, {
+        problems: [{ field: 'card', message: payload?.message }]
+      })
+    }
+    throw Boom.badGateway(`The backend did not approve the card: ${statusCode}`)
+  }
+}
+
+// --- Drawings --------------------------------------------------------------------------------
+
+/**
+ * A drawing opened on its own can run nothing: no sources but inline styles, which SVG needs,
+ * and the sandbox stops script whatever the file holds. As the reader's site does for media.
+ */
+export const drawingContentSecurityPolicy =
+  "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+
+// Blankie, which sets the site's policy, only does so for HTML, so this route sets its own on
+// every answer, errors included
+function addDrawingPolicy(request, h) {
+  const { response } = request
+  const headers = response.isBoom ? response.output.headers : response.headers
+  headers['content-security-policy'] = drawingContentSecurityPolicy
+  return h.continue
+}
+
+/** One of the pack's drawings, from the backend, for the place page to show. */
+export const drawingController = {
+  options: {
+    plugins: { blankie: false },
+    ext: { onPreResponse: { method: addDrawingPolicy } },
+    cache: { privacy: 'private', expiresIn: 60 * 60 * 1000 },
+    validate: {
+      params: Joi.object({
+        name: Joi.string()
+          .pattern(/^[0-9a-f]{64}\.svg$/)
+          .required()
+      }),
+      failAction: () => {
+        throw Boom.notFound()
+      }
+    }
+  },
+  async handler(request, h) {
+    const { statusCode, text } = await getBackendClient().get(
+      `/playcards/illustrations/${request.params.name}`,
+      token(request)
+    )
+    if (statusCode === 404) {
+      throw Boom.notFound()
+    }
+    if (statusCode !== 200 || text === undefined) {
+      throw Boom.badGateway(
+        `The backend did not give the drawing: ${statusCode}`
+      )
+    }
+    return h.response(text).type('image/svg+xml')
+  }
+}
