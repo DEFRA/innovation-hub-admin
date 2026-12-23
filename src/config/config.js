@@ -46,6 +46,12 @@ export const config = convict({
     format: String,
     default: 'innovation-hub-admin'
   },
+  serviceDisplayName: {
+    doc: "The service's name as people see it, in every page's header and title. serviceName stays the service's ID, for its logs.",
+    format: String,
+    default: 'Innovation Hub admin',
+    env: 'SERVICE_DISPLAY_NAME'
+  },
   root: {
     doc: 'Project root',
     format: String,

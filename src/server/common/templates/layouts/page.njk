@@ -5,7 +5,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block pageTitle %}{{ pageTitle }} | {{ serviceName }}{% endblock %}</title>
+    {# Titled as the reader's pages are: the page, then the service #}
+    <title>{% block pageTitle %}{{ pageTitle }} / {{ serviceName }}{% endblock %}</title>
     <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
   </head>
   <body>
