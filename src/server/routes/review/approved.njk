@@ -1,0 +1,16 @@
+{% extends 'layouts/page.njk' %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+
+{% block content %}
+  {{ appNotificationBanner({ id: 'published', type: 'success', heading: cardTitle + ' is published' }) }}
+
+  {{ appHeading({ text: 'The card is published' }) }}
+
+  <p>Readers see it now, in its place in the pack.</p>
+  <ul data-testid="published-links">
+    <li><a href="{{ pageHref }}">See its page</a></li>
+    <li><a href="{{ areaHref }}">See its area</a></li>
+  </ul>
+
+  <p><a href="/review">Back to the cards to review</a></p>
+{% endblock %}

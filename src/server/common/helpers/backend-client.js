@@ -82,14 +82,15 @@ export function createBackendClient({
       signal: AbortSignal.timeout(timeoutMs)
     })
 
-    const isJson = response.headers
-      .get('content-type')
-      ?.startsWith('application/json')
+    const contentType = response.headers.get('content-type')
+    const isJson = contentType?.startsWith('application/json')
     const text = await response.text()
 
+    // Anything else, such as a drawing, comes as its text with its type
     return {
       statusCode: response.status,
-      payload: isJson && text ? JSON.parse(text) : null
+      payload: isJson && text ? JSON.parse(text) : null,
+      ...(!isJson && text && { text, contentType })
     }
   }
 

@@ -1,0 +1,28 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "textarea/macro.njk" import appTextarea %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  <form method="post" data-testid="return-form" novalidate>
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ card.revision }}">
+    {{ appTextarea({
+      id: 'comments',
+      label: 'What should the author change?',
+      labelIsPageHeading: true,
+      hint: 'The author sees these comments with their card. Say what to change and why. Up to 2,000 characters.',
+      value: comments,
+      error: error,
+      rows: 8
+    }) }}
+    <div class="app-button-group">
+      {{ appButton({ text: 'Return the card' }) }}
+      <a href="/review/{{ card.id }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'layouts/page.njk' %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "tag/macro.njk" import appTag %}
+
+{% block content %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Review cards' }) }}
+
+  {% if not authoringOn %}
+    <p data-testid="authoring-off">Cards can be read and returned, but not yet published: an admin switches card writing on first.</p>
+  {% endif %}
+
+  <h2>Waiting for review</h2>
+  {% if waiting.length %}
+    <table class="app-table" data-testid="waiting">
+      <caption class="visually-hidden">Cards waiting for review, oldest first</caption>
+      <thead>
+        <tr><th scope="col">Card</th><th scope="col">Written by</th><th scope="col">Sent</th></tr>
+      </thead>
+      <tbody>
+        {% for card in waiting %}
+          <tr>
+            <td><a href="/review/{{ card.id }}">{{ card.title }}</a>{% if card.change %} <span class="app-hint">(a change)</span>{% endif %}</td>
+            <td>{{ card.authorName or 'Someone no longer here' }}{% if card.organisation %}, {{ card.organisation }}{% endif %}</td>
+            <td>{{ card.submittedAt | formatDate("d MMMM yyyy 'at' HH:mm") if card.submittedAt }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p data-testid="none-waiting">No cards are waiting for review.</p>
+  {% endif %}
+
+  <h2>Published cards</h2>
+  {% if published.length %}
+    <table class="app-table" data-testid="published">
+      <caption class="visually-hidden">Published cards, by number</caption>
+      <thead>
+        <tr><th scope="col">Number</th><th scope="col">Card</th><th scope="col">Status</th></tr>
+      </thead>
+      <tbody>
+        {% for card in published %}
+          <tr>
+            <td>{{ card.number }}</td>
+            <td><a href="/review/{{ card.id }}">{{ card.title }}</a></td>
+            <td>{{ appTag(card.statusTag) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p data-testid="none-published">No cards are published yet.</p>
+  {% endif %}
+
+  <p><a href="/">Back to admin home</a></p>
+{% endblock %}

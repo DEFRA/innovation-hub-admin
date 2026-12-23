@@ -1,0 +1,36 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Card writing', caption: 'Content' }) }}
+
+  {% if state.on %}
+    <p data-testid="authoring-on">Card writing is on. It was switched on {{ state.since | formatDate("d MMMM yyyy 'at' HH:mm") }}{% if state.by and state.by.name %} by {{ state.by.name }}{% endif %}.</p>
+    <p>Authors write cards here, and editors publish them. An import still updates the rest of the pack, but leaves the cards as they are.</p>
+  {% else %}
+    <p data-testid="authoring-off">Card writing is off. The pack’s cards come only from imports, and editors can read sent cards but not publish them.</p>
+
+    <h2>Switching it on</h2>
+    <ul>
+      <li>Every card in the active version is kept as a card, published, with its history starting today.</li>
+      <li>From then on, editors publish new cards and changes, and a card changes only that way.</li>
+      <li>An import still updates the rest of the pack, such as its areas, pages and media, but no longer changes the cards.</li>
+    </ul>
+    <p><strong>This cannot be undone.</strong> Card writing cannot be switched off again.</p>
+
+    <form method="post" id="switch" data-testid="switch-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <div class="app-button-group">
+        {{ appButton({ text: 'Switch card writing on', variant: 'warning' }) }}
+        <a href="/content">Cancel</a>
+      </div>
+    </form>
+  {% endif %}
+
+  <p><a href="/content">Back to content</a></p>
+{% endblock %}

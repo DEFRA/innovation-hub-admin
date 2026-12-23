@@ -52,6 +52,22 @@ describe('#homeController', () => {
     expect($('a[href="/auth/sign-out"]').text()).toBe('Sign out')
   })
 
+  test.each([
+    ['an editor', roles.editor, 1],
+    ['an author', roles.author, 0],
+    ['an admin', roles.admin, 0]
+  ])('offers %s review only if they edit', async (_who, role, links) => {
+    const { result } = await server.inject({
+      url: '/',
+      auth: signedIn([role])
+    })
+    const $ = load(result)
+
+    expect($('[data-testid="review-tasks"] a[href="/review"]')).toHaveLength(
+      links
+    )
+  })
+
   test('has the site’s header, with sign-out for a signed-in person', async () => {
     const { result } = await server.inject({ url: '/', auth: signedIn() })
     const $ = load(result)

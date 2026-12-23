@@ -162,6 +162,22 @@ describe('#content page', () => {
     ])
   })
 
+  test('names a version made by publishing a card', async () => {
+    answers['/content/versions'].payload = [
+      {
+        ...fixture,
+        source: 'publish',
+        publishedBy: { oid: 'editor-oid', name: 'Made-up Editor' }
+      }
+    ]
+
+    const $ = load((await open()).result)
+
+    expect($('[data-testid="version"]').text()).toContain(
+      'Made by publishing a card, by Made-up Editor'
+    )
+  })
+
   test('answers 502 when the backend cannot list them', async () => {
     answers['/content/imports'] = { statusCode: 500, payload: null }
 

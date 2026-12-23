@@ -70,6 +70,14 @@ describe('#createBackendClient', () => {
       },
       {
         method: 'GET',
+        path: '/playcards/illustrations/made-up.svg',
+        handler: (_request, h) =>
+          h
+            .response('<svg xmlns="http://www.w3.org/2000/svg"/>')
+            .type('image/svg+xml')
+      },
+      {
+        method: 'GET',
         path: '/content/missing',
         handler: (_request, h) => h.response({ message: 'Not found' }).code(404)
       },
@@ -173,6 +181,15 @@ describe('#createBackendClient', () => {
     expect(response).toEqual({ statusCode: 204, payload: null })
     expect(received.method).toBe('delete')
     expect(received.query).toEqual({ revision: '2' })
+  })
+
+  test('gives an answer that is not JSON, such as a drawing, as its text and type', async () => {
+    expect(await client.get('/playcards/illustrations/made-up.svg')).toEqual({
+      statusCode: 200,
+      payload: null,
+      text: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+      contentType: 'image/svg+xml'
+    })
   })
 
   test('returns error responses to the caller', async () => {

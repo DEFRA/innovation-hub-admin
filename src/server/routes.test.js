@@ -56,6 +56,9 @@ describe('every route', () => {
       if (/ \/(content|sessions|organisations)(\/|$)/.test(name)) {
         return [roles.admin]
       }
+      if (/ \/review(\/|$)/.test(name)) {
+        return [roles.editor]
+      }
       if (/ \/cards\/\{id\}\/history$/.test(name)) {
         return [roles.author, roles.editor, roles.admin]
       }

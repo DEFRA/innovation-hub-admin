@@ -213,6 +213,23 @@ describe('#cards routes', () => {
       expect(page.$(`a[href="/cards/${id}/delete"]`)).toHaveLength(0)
     })
 
+    test('lets an editor correct a card sent for review, and go back to reviewing it', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'submitted'
+      })
+
+      const page = await browse(server, signedIn([roles.editor])).open(
+        `/cards/${id}`
+      )
+
+      expect(page.$('[data-testid="correcting"]')).toHaveLength(1)
+      expect(page.$(`a[href="/cards/${id}/about"]`)).toHaveLength(1)
+      expect(page.$(`a[href="/review/${id}"]`).text()).toBe(
+        'Back to the review'
+      )
+      expect(page.$(`a[href="/cards/${id}/delete"]`)).toHaveLength(0)
+    })
+
     test('links its preview on the reader’s site, sent or not', async () => {
       for (const status of ['draft', 'submitted']) {
         answers[`GET /playcards/${id}`].payload = madeUpCard({ status })
@@ -317,6 +334,26 @@ describe('#cards routes', () => {
       )
 
       expect(sent.response.headers.location).toBe(`/cards/${id}/send`)
+    })
+
+    test('takes an editor correcting a sent card back to its review after the last section', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'submitted'
+      })
+      answers[`PUT /playcards/${id}/fields`] = {
+        statusCode: 200,
+        payload: madeUpCard({ status: 'submitted' })
+      }
+      const browser = browse(server, signedIn([roles.editor]))
+
+      const sent = await browser.send(
+        await browser.open(`/cards/${id}/value`),
+        '[data-testid="section-form"]',
+        {},
+        { button: 'Save and continue' }
+      )
+
+      expect(sent.response.headers.location).toBe(`/review/${id}`)
     })
 
     test('shows the backend’s problems by their fields, keeping what was sent', async () => {

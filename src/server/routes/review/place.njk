@@ -1,0 +1,64 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "radios/macro.njk" import appRadios %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Where the card goes', caption: cardTitle }) }}
+
+  {% if published %}
+    <p>The card is published: saving moves it, or changes its illustration, for every reader at once.</p>
+  {% else %}
+    <p>Nothing is published until you approve the card.</p>
+  {% endif %}
+
+  <form method="post" data-testid="place-form" novalidate>
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ card.revision }}">
+
+    <h2>Its place</h2>
+    {% if placeError %}
+      <p class="app-error-message" id="place-error"><span class="visually-hidden">Error:</span> {{ placeError }}</p>
+    {% endif %}
+    {% if keepPlace %}
+      {{ appRadios({ idPrefix: 'place', name: 'place', legend: 'Where it is now', value: chosenPlace, items: [{ value: keepPlace, text: 'Keep it where it is' }] }) }}
+    {% endif %}
+    {% for area in areas %}
+      {{ appRadios({ idPrefix: area.idPrefix, name: 'place', legend: area.name, value: chosenPlace, items: area.choices }) }}
+    {% endfor %}
+    {% if fixed.length %}
+      <p class="app-hint" data-testid="fixed">Not offered, as their layout is fixed or full: {% for place in fixed %}{{ place.name }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+    {% endif %}
+
+    <div class="app-field{% if illustrationError %} app-field--error{% endif %}">
+      <fieldset class="app-radios app-drawings" aria-describedby="illustration-hint{% if illustrationError %} illustration-error{% endif %}">
+        <legend class="app-radios__legend"><h2 class="app-drawings__heading">Its illustration</h2></legend>
+        <div class="app-hint" id="illustration-hint">Choose one of the pack’s drawings. Each is named by the cards that use it.</div>
+        {% if illustrationError %}
+          <p class="app-error-message" id="illustration-error"><span class="visually-hidden">Error:</span> {{ illustrationError }}</p>
+        {% endif %}
+        <div class="app-drawings__list">
+          {% for drawing in drawings %}
+            {% set id = 'illustration' if loop.first else 'illustration-' + loop.index %}
+            <div class="app-radios__item app-drawings__item">
+              <input class="app-radios__input" id="{{ id }}" name="illustration" type="radio" value="{{ drawing.value }}"{% if drawing.checked %} checked{% endif %}>
+              <label class="app-radios__label" for="{{ id }}">
+                <img class="app-drawing app-drawing--small" src="{{ drawing.src }}" alt="" loading="lazy">
+                <span>{{ drawing.name }}</span>
+              </label>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="app-button-group">
+      {{ appButton({ text: 'Save and publish' if published else 'Save' }) }}
+      <a href="/review/{{ card.id }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

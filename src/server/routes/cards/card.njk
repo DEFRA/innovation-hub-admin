@@ -20,7 +20,9 @@
     <p>Written for {{ card.organisation }}{% if card.authorName %} by {{ card.authorName }}{% endif %}.</p>
   {% endif %}
 
-  {% if editable %}
+  {% if correcting %}
+    <p data-testid="correcting">You are correcting a card sent for review. Its author cannot change it while it is with you.</p>
+  {% elif editable %}
     <p>Write each section in turn. A section marked to do is needed before the card can be sent for review.</p>
   {% else %}
     <p data-testid="not-editable">It is with an editor, so it cannot be changed until they return it. You can still read your answers.</p>
@@ -29,7 +31,9 @@
   {{ appTaskList({ idPrefix: 'section', items: tasks }) }}
 
   <div class="app-button-group">
-    {% if editable %}
+    {% if correcting %}
+      {{ appButton({ text: 'Back to the review', href: reviewHref }) }}
+    {% elif editable %}
       {{ appButton({ text: 'Check and send', href: '/cards/' + card.id + '/send' }) }}
     {% else %}
       {{ appButton({ text: 'Read your answers', href: '/cards/' + card.id + '/send', variant: 'secondary' }) }}

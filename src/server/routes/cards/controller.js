@@ -10,6 +10,7 @@ import {
   getAt,
   idFor,
   isEditable,
+  isSent,
   sectionStatus
 } from './form.js'
 import { proseHint, sectionHelp } from './help.js'
@@ -17,12 +18,21 @@ import { proseHint, sectionHelp } from './help.js'
 // Shown after the redirect that follows sending or deleting a card
 const noticeKey = 'cardsNotice'
 
-const token = (request) => ({ userToken: request.auth.artifacts.accessToken })
+export const token = (request) => ({
+  userToken: request.auth.artifacts.accessToken
+})
 const cardUrl = (id, rest = '') => `/cards/${id}${rest}`
+const reviewUrl = (id) => `/review/${id}`
 // The card as its page will look, on the reader's site
-const previewUrl = (id) =>
+export const previewUrl = (id) =>
   new URL(`/preview/cards/${id}`, config.get('frontendUrl')).href
-const titleOf = (card) => card.title || 'Untitled card'
+export const titleOf = (card) => card.title || 'Untitled card'
+const isEditor = (request) =>
+  request.auth.credentials.roles.includes(roles.editor)
+
+/** Whether this person may write the card now: its author's draft, or an editor correcting it. */
+const canWrite = (request, card) =>
+  isEditable(card) || (isSent(card) && isEditor(request))
 
 const staleMessage =
   'Someone else changed this card after you opened it, so your changes were not saved. Open the card again to see theirs'
@@ -55,7 +65,7 @@ const sectionStatuses = {
   optional: { text: 'Optional' }
 }
 
-async function loadCard(request) {
+export async function loadCard(request) {
   const { statusCode, payload } = await getBackendClient().get(
     `/playcards/${request.params.id}`,
     token(request)
@@ -69,7 +79,7 @@ async function loadCard(request) {
   return payload
 }
 
-const idParams = (more = {}) => ({
+export const idParams = (more = {}) => ({
   validate: {
     params: Joi.object({ id: Joi.string().guid().required(), ...more }),
     failAction: () => {
@@ -83,9 +93,8 @@ const idParams = (more = {}) => ({
 /** The person's own cards, newest changes first, with a button to start one. */
 export const listController = {
   async handler(request, h) {
-    const isEditor = request.auth.credentials.roles.includes(roles.editor)
     const { statusCode, payload } = await getBackendClient().get(
-      isEditor ? '/playcards?author=me' : '/playcards',
+      isEditor(request) ? '/playcards?author=me' : '/playcards',
       token(request)
     )
     if (statusCode !== 200) {
@@ -143,7 +152,7 @@ export const cardController = {
   options: idParams(),
   async handler(request, h) {
     const card = await loadCard(request)
-    const editable = isEditable(card)
+    const editable = canWrite(request, card)
     const [notice] = request.yar.flash(noticeKey)
 
     return h.view('cards/card', {
@@ -152,7 +161,9 @@ export const cardController = {
       title: titleOf(card),
       statusTag: statusTag(card),
       editable,
-      canDelete: editable && card.status !== 'published',
+      correcting: editable && isSent(card),
+      reviewHref: reviewUrl(card.id),
+      canDelete: isEditable(card) && card.status !== 'published',
       previewHref: previewUrl(card.id),
       comments: await returnedComments(request, card),
       notice,
@@ -247,7 +258,7 @@ export const sectionController = {
   options: sectionParams,
   async handler(request, h) {
     const card = await loadCard(request)
-    if (!isEditable(card)) {
+    if (!canWrite(request, card)) {
       return h.redirect(cardUrl(card.id))
     }
     const section = findSection(card, request.params.section)
@@ -268,7 +279,7 @@ export const saveSectionController = {
   options: sectionParams,
   async handler(request, h) {
     const card = await loadCard(request)
-    if (!isEditable(card)) {
+    if (!canWrite(request, card)) {
       return h.redirect(cardUrl(card.id))
     }
     const section = findSection(card, request.params.section)
@@ -289,7 +300,11 @@ export const saveSectionController = {
       if (request.payload?.next === 'preview') {
         return h.redirect(previewUrl(card.id))
       }
-      return h.redirect(cardUrl(card.id, next ? `/${next.key}` : '/send'))
+      // An editor correcting a sent card goes back to reviewing it after the last section
+      const after = isSent(card)
+        ? reviewUrl(card.id)
+        : cardUrl(card.id, '/send')
+      return h.redirect(next ? cardUrl(card.id, `/${next.key}`) : after)
     }
     if (statusCode === 400) {
       return showSection(h, card, section, {
@@ -387,30 +402,32 @@ function showCheck(h, card, { problems = [], stale } = {}) {
         text: `${labelOf(path)} is needed`,
         href: errorLink(path, card.id, sectionOf(path)?.key)
       })),
-      sections: card.sections.map((section) => ({
-        title: section.title,
-        rows: section.fields.map((field) => {
-          const value = getAt(card.fields, field.path)
-          return {
-            key: field.label,
-            value: isBlank(value) ? 'Not answered' : answerText(field, value),
-            actions: editable
-              ? [
-                  {
-                    href: cardUrl(
-                      card.id,
-                      `/${section.key}#${idFor(field.path)}`
-                    ),
-                    text: 'Change',
-                    visuallyHiddenText: field.label.toLowerCase()
-                  }
-                ]
-              : []
-          }
-        })
-      }))
+      sections: answerSections(card, { changeLinks: editable })
     })
     .code(stale ? 409 : errorList.length ? 400 : 200)
+}
+
+/** Every section's answers, as summary list rows, each with a link to change it if asked. */
+export function answerSections(card, { changeLinks = false } = {}) {
+  return card.sections.map((section) => ({
+    title: section.title,
+    rows: section.fields.map((field) => {
+      const value = getAt(card.fields, field.path)
+      return {
+        key: field.label,
+        value: isBlank(value) ? 'Not answered' : answerText(field, value),
+        actions: changeLinks
+          ? [
+              {
+                href: cardUrl(card.id, `/${section.key}#${idFor(field.path)}`),
+                text: 'Change',
+                visuallyHiddenText: field.label.toLowerCase()
+              }
+            ]
+          : []
+      }
+    })
+  }))
 }
 
 /** Every answer, each with a link to change it, then a button to send the card for review. */
