@@ -56,6 +56,17 @@
     {% endif %}
   {% endif %}
 
+  {% if card.status == 'published' %}
+    <h2>{{ 'Show it again' if card.hidden else 'Hide it from readers' }}</h2>
+    {% if card.hidden %}
+      <p data-testid="card-hidden">Readers do not see this card. Showing it again puts it back at the same address, in the same place.</p>
+      {{ appButton({ text: 'Show the card again', href: '/review/' + card.id + '/show', variant: 'secondary' }) }}
+    {% else %}
+      <p>If readers should no longer see this card, hide it. You can show it again at any time.</p>
+      {{ appButton({ text: 'Hide the card', href: '/review/' + card.id + '/hide', variant: 'warning' }) }}
+    {% endif %}
+  {% endif %}
+
   <h2>Its answers</h2>
   {% for section in sections %}
     <h3>{{ section.title }}</h3>
