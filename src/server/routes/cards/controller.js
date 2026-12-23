@@ -147,17 +147,22 @@ async function returnedComments(request, card) {
     : undefined
 }
 
-/** The card's sections, each done or not, with what can be done to the card next. */
-export const cardController = {
-  options: idParams(),
-  async handler(request, h) {
-    const card = await loadCard(request)
-    const editable = canWrite(request, card)
-    const [notice] = request.yar.flash(noticeKey)
+// A published card's page on the reader's site
+const readerUrl = (path) => new URL(path, config.get('frontendUrl')).href
 
-    return h.view('cards/card', {
-      pageTitle: titleOf(card),
+async function showCard(request, h, card, { error } = {}) {
+  const editable = canWrite(request, card)
+  const [notice] = request.yar.flash(noticeKey)
+  const settled = card.status === 'published' && !card.change
+
+  return h
+    .view('cards/card', {
+      pageTitle: `${error ? 'Error: ' : ''}${titleOf(card)}`,
+      errorList: error ? [{ text: error, href: '#change' }] : [],
       card,
+      settled,
+      changing: Boolean(card.change) && editable,
+      pageHref: card.path ? readerUrl(card.path) : undefined,
       title: titleOf(card),
       statusTag: statusTag(card),
       editable,
@@ -173,6 +178,43 @@ export const cardController = {
         status: sectionStatuses[sectionStatus(section, card)]
       }))
     })
+    .code(error ? 409 : 200)
+}
+
+/** The card's sections, each done or not, with what can be done to the card next. */
+export const cardController = {
+  options: idParams(),
+  async handler(request, h) {
+    return showCard(request, h, await loadCard(request))
+  }
+}
+
+/**
+ * Starts a change of a published card (FR-024): readers keep seeing it as it is until an editor
+ * approves the change.
+ */
+export const changeController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    const { statusCode, payload } = await getBackendClient().post(
+      `/playcards/${card.id}/changes`,
+      { revision: Number(request.payload?.revision) },
+      token(request)
+    )
+    if (statusCode === 201) {
+      request.yar.flash(
+        noticeKey,
+        'You are changing the published card. Readers see it as it is until an editor approves your change.'
+      )
+      return h.redirect(cardUrl(card.id))
+    }
+    if (statusCode === 409) {
+      return showCard(request, h, card, {
+        error: payload?.stale ? staleMessage : payload?.message
+      })
+    }
+    throw Boom.badGateway(`The backend did not start a change: ${statusCode}`)
   }
 }
 
