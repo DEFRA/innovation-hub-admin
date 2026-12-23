@@ -312,6 +312,12 @@ export const config = convict({
       }
     }
   },
+  frontendUrl: {
+    doc: "The address of the reader's site, where a card is previewed as its page will look",
+    format: 'url',
+    default: 'http://localhost:3000',
+    env: 'FRONTEND_URL'
+  },
   backend: {
     url: {
       doc: 'Base URL of the backend API',

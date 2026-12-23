@@ -18,6 +18,8 @@
     </ul>
   {% endif %}
 
+  <p><a href="{{ previewHref }}" data-testid="preview-link">Preview the card as readers will see it</a></p>
+
   {% for section in sections %}
     <h2>{{ section.title }}</h2>
     {{ appSummaryList({ rows: section.rows }) }}
