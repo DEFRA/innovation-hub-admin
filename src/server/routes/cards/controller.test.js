@@ -230,6 +230,90 @@ describe('#cards routes', () => {
       expect(page.$(`a[href="/cards/${id}/delete"]`)).toHaveLength(0)
     })
 
+    test('offers a change of a published card, with a link to its page, and names the parts kept', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published',
+        path: '/experiment/16-a-made-up-card',
+        kept: ['Its steps', 'Its video']
+      })
+
+      const page = await author().open(`/cards/${id}`)
+
+      expect(page.$('[data-testid="published"] a').attr('href')).toBe(
+        'http://localhost:3000/experiment/16-a-made-up-card'
+      )
+      expect(page.$('[data-testid="task-list"] a')).toHaveLength(0)
+      expect(page.$('[data-testid="change-form"] button').text()).toBe(
+        'Change this card'
+      )
+      expect(texts(page, '[data-testid="kept-parts"] li')).toEqual([
+        'Its steps',
+        'Its video'
+      ])
+      expect(page.$(`a[href="/cards/${id}/delete"]`)).toHaveLength(0)
+    })
+
+    test('starts a change, then opens the card to write it', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published'
+      })
+      answers[`POST /playcards/${id}/changes`] = {
+        statusCode: 201,
+        payload: madeUpCard({
+          status: 'published',
+          change: { status: 'draft' }
+        })
+      }
+      const browser = author()
+
+      const sent = await browser.send(
+        await browser.open(`/cards/${id}`),
+        '[data-testid="change-form"]'
+      )
+
+      expect(sent.response.headers.location).toBe(`/cards/${id}`)
+      expect(backend.post).toHaveBeenCalledWith(
+        `/playcards/${id}/changes`,
+        { revision: 3 },
+        { userToken: 'made-up-access-token' }
+      )
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published',
+        change: { status: 'draft' }
+      })
+      const page = await browser.open(`/cards/${id}`)
+      expect(page.$('[data-testid="changing"]')).toHaveLength(1)
+      expect(page.$(`a[href="/cards/${id}/about"]`)).toHaveLength(1)
+      expect(page.$('[data-testid="notification-banner"]').text()).toContain(
+        'You are changing the published card'
+      )
+    })
+
+    test('shows why a change could not be started', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published'
+      })
+      answers[`POST /playcards/${id}/changes`] = {
+        statusCode: 409,
+        payload: {
+          message:
+            'A change of this card is already being written. Carry on with that one'
+        }
+      }
+      const browser = author()
+
+      const sent = await browser.send(
+        await browser.open(`/cards/${id}`),
+        '[data-testid="change-form"]'
+      )
+
+      expect(sent.statusCode).toBe(409)
+      expect(sent.$('title').text()).toMatch(/^Error: /)
+      expect(sent.$('[data-testid="error-summary"]').text()).toContain(
+        'already being written'
+      )
+    })
+
     test('links its preview on the reader’s site, sent or not', async () => {
       for (const status of ['draft', 'submitted']) {
         answers[`GET /playcards/${id}`].payload = madeUpCard({ status })

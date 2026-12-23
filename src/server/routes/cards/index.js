@@ -1,6 +1,7 @@
 import { onlyFor, roles } from '#/server/plugins/auth.js'
 import {
   cardController,
+  changeController,
   checkController,
   confirmDeleteController,
   deleteController,
@@ -24,6 +25,7 @@ export const cards = {
           { method: 'GET', path: '/cards/{id}', ...cardController },
           { method: 'GET', path: '/cards/{id}/send', ...checkController },
           { method: 'POST', path: '/cards/{id}/send', ...sendController },
+          { method: 'POST', path: '/cards/{id}/change', ...changeController },
           {
             method: 'GET',
             path: '/cards/{id}/delete',

@@ -3,8 +3,13 @@
 {% from "task-list/macro.njk" import appTaskList %}
 {% from "tag/macro.njk" import appTag %}
 {% from "button/macro.njk" import appButton %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "inset-text/macro.njk" import appInsetText %}
 
 {% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
   {% if notice %}
     {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
   {% endif %}
@@ -20,18 +25,37 @@
     <p>Written for {{ card.organisation }}{% if card.authorName %} by {{ card.authorName }}{% endif %}.</p>
   {% endif %}
 
-  {% if correcting %}
+  {% if settled %}
+    <p data-testid="published">The card is published{% if pageHref %}: <a href="{{ pageHref }}">see it on the site</a>{% endif %}. To change it, start a change. Readers keep seeing it as it is until an editor approves your change.</p>
+  {% elif correcting %}
     <p data-testid="correcting">You are correcting a card sent for review. Its author cannot change it while it is with you.</p>
+  {% elif changing %}
+    <p data-testid="changing">You are changing the published card. Readers see it as it is until an editor approves your change. Write what you need to, then send the change for review.</p>
   {% elif editable %}
     <p>Write each section in turn. A section marked to do is needed before the card can be sent for review.</p>
   {% else %}
     <p data-testid="not-editable">It is with an editor, so it cannot be changed until they return it. You can still read your answers.</p>
   {% endif %}
 
+  {% if card.kept.length %}
+    {% call appInsetText({ title: 'Kept as they are' }) %}
+      <p>The form cannot change these parts of the card, so they stay as they are:</p>
+      <ul data-testid="kept-parts">
+        {% for part in card.kept %}<li>{{ part }}</li>{% endfor %}
+      </ul>
+    {% endcall %}
+  {% endif %}
+
   {{ appTaskList({ idPrefix: 'section', items: tasks }) }}
 
   <div class="app-button-group">
-    {% if correcting %}
+    {% if settled %}
+      <form method="post" action="/cards/{{ card.id }}/change" id="change" data-testid="change-form">
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <input type="hidden" name="revision" value="{{ card.revision }}">
+        {{ appButton({ text: 'Change this card' }) }}
+      </form>
+    {% elif correcting %}
       {{ appButton({ text: 'Back to the review', href: reviewHref }) }}
     {% elif editable %}
       {{ appButton({ text: 'Check and send', href: '/cards/' + card.id + '/send' }) }}
