@@ -1,6 +1,7 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 
+import { config } from '#/config/config.js'
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 import { roles } from '#/server/plugins/auth.js'
 import {
@@ -18,6 +19,9 @@ const noticeKey = 'cardsNotice'
 
 const token = (request) => ({ userToken: request.auth.artifacts.accessToken })
 const cardUrl = (id, rest = '') => `/cards/${id}${rest}`
+// The card as its page will look, on the reader's site
+const previewUrl = (id) =>
+  new URL(`/preview/cards/${id}`, config.get('frontendUrl')).href
 const titleOf = (card) => card.title || 'Untitled card'
 
 const staleMessage =
@@ -149,6 +153,7 @@ export const cardController = {
       statusTag: statusTag(card),
       editable,
       canDelete: editable && card.status !== 'published',
+      previewHref: previewUrl(card.id),
       comments: await returnedComments(request, card),
       notice,
       tasks: card.sections.map((section) => ({
@@ -213,6 +218,7 @@ function showSection(
       pageTitle: errorList.length ? `Error: ${title}` : title,
       card,
       cardTitle: titleOf(card),
+      previewHref: previewUrl(card.id),
       section,
       position: `Section ${index + 1} of ${card.sections.length}`,
       help: sectionHelp[section.key],
@@ -254,7 +260,8 @@ export const sectionController = {
 
 /**
  * Saves the section. "Save and continue" goes to the next section, or to checking the card after
- * the last; "Save and come back later" goes to the task list. A problem shows the section again
+ * the last; "Save and come back later" goes to the task list; "Save and preview" shows the card,
+ * with what was just written, on the reader's site. A problem shows the section again
  * with what was sent, and saves nothing.
  */
 export const saveSectionController = {
@@ -278,6 +285,9 @@ export const saveSectionController = {
       const next = card.sections[card.sections.indexOf(section) + 1]
       if (request.payload?.next === 'later') {
         return h.redirect(cardUrl(card.id))
+      }
+      if (request.payload?.next === 'preview') {
+        return h.redirect(previewUrl(card.id))
       }
       return h.redirect(cardUrl(card.id, next ? `/${next.key}` : '/send'))
     }
@@ -370,6 +380,7 @@ function showCheck(h, card, { problems = [], stale } = {}) {
       pageTitle: `${errorList.length ? 'Error: ' : ''}Check your card / ${titleOf(card)}`,
       card,
       cardTitle: titleOf(card),
+      previewHref: previewUrl(card.id),
       editable,
       errorList,
       missing: card.missing.map((path) => ({

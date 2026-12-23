@@ -213,6 +213,18 @@ describe('#cards routes', () => {
       expect(page.$(`a[href="/cards/${id}/delete"]`)).toHaveLength(0)
     })
 
+    test('links its preview on the reader’s site, sent or not', async () => {
+      for (const status of ['draft', 'submitted']) {
+        answers[`GET /playcards/${id}`].payload = madeUpCard({ status })
+
+        const page = await author().open(`/cards/${id}`)
+
+        expect(page.$('[data-testid="preview-link"]').attr('href')).toBe(
+          `http://localhost:3000/preview/cards/${id}`
+        )
+      }
+    })
+
     test('answers 404 for a card the backend does not give', async () => {
       answers[`GET /playcards/${id}`] = { statusCode: 404 }
 
@@ -259,7 +271,12 @@ describe('#cards routes', () => {
 
     test.each([
       ['Save and continue', 'continue', `/cards/${id}/problem`],
-      ['Save and come back later', 'later', `/cards/${id}`]
+      ['Save and come back later', 'later', `/cards/${id}`],
+      [
+        'Save and preview',
+        'preview',
+        `http://localhost:3000/preview/cards/${id}`
+      ]
     ])('“%s” saves, then goes on', async (button, _value, location) => {
       answers[`PUT /playcards/${id}/fields`] = {
         statusCode: 200,
@@ -385,6 +402,9 @@ describe('#cards routes', () => {
         ['The problem is needed', `/cards/${id}/problem#problem`]
       ])
       expect(page.$('[data-testid="send-form"]')).toHaveLength(0)
+      expect(page.$('[data-testid="preview-link"]').attr('href')).toBe(
+        `http://localhost:3000/preview/cards/${id}`
+      )
       expect(texts(page, '[data-testid="summary-list"]').join(' ')).toContain(
         'Title A made-up card Change title'
       )
