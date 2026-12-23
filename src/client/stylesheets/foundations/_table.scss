@@ -1,0 +1,24 @@
+// The admin's own: a plain table in the site's type, ruled with the site's line colour.
+.app-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.app-table caption {
+  margin-bottom: var(--space-sm);
+  font: 700 1.25rem/1.2 var(--font-display);
+  text-align: left;
+}
+
+.app-table th,
+.app-table td {
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-bottom: 1.5px solid rgb(23, 21, 19, 0.16);
+  text-align: left;
+  vertical-align: top;
+}
+
+.app-table th {
+  font: 600 0.75rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+}

@@ -26,14 +26,13 @@ describe('#application stylesheet build', () => {
     await rm(outDir, { recursive: true, force: true })
   })
 
-  test.each([
-    'Bricolage Grotesque Variable',
-    'Inter Variable',
-    'Open Sans Variable',
-    'IBM Plex Mono'
-  ])('declares the %s font', (family) => {
-    expect(css).toMatch(new RegExp(`@font-face\\{font-family:"?${family}"?;`))
-  })
+  // The same families the reader's site declares, so its tokens name fonts this service has
+  test.each(['Bricolage Grotesque', 'Inter', 'Open Sans', 'IBM Plex Mono'])(
+    'declares the %s font',
+    (family) => {
+      expect(css).toMatch(new RegExp(`@font-face\\{font-family:"?${family}"?;`))
+    }
+  )
 
   test('serves every font file from the service itself', () => {
     const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map(([, url]) => url)
@@ -47,5 +46,53 @@ describe('#application stylesheet build', () => {
 
   test('loads nothing from elsewhere and inlines nothing', () => {
     expect(css).not.toMatch(/https?:|data:|govuk/)
+  })
+  // The reader's site's tokens, from the frontend's site/_foundations.scss. A change there is
+  // made here too, so the two services keep one look.
+  const siteTokens = {
+    '--background': '#f7f1e6',
+    '--foreground': '#171513',
+    '--muted': '#676058',
+    '--line': '#171513',
+    '--offwhite': '#fffdf7',
+    '--yellow': '#ffe456',
+    '--space-sm': '.75rem',
+    '--space-md': '1rem',
+    '--space-lg': '1.5rem',
+    '--space-xl': '2.4rem',
+    '--radius-card': '8px',
+    '--font-display':
+      '"Bricolage Grotesque", "Arial Black", system-ui, sans-serif',
+    '--font-body': '"Inter", arial, helvetica, sans-serif',
+    '--font-mono': '"IBM Plex Mono", "SFMono-Regular", consolas, monospace'
+  }
+
+  test.each(Object.entries(siteTokens))(
+    'holds the site’s %s',
+    (token, value) => {
+      const root = css.match(/:root\{([^}]*)\}/)[1]
+      const declared = Object.fromEntries(
+        root.split(';').map((declaration) => {
+          const [name, ...rest] = declaration.split(':')
+          return [name, rest.join(':')]
+        })
+      )
+
+      expect(declared[token]).toBe(value)
+    }
+  )
+
+  test('has the site’s header, pill buttons, cards and text fields', () => {
+    for (const rule of [
+      '.site-header{',
+      '.wordmark{',
+      '.eyebrow{',
+      '.text-button{',
+      '.app-card{',
+      '.app-textarea{',
+      '.skip-link{'
+    ]) {
+      expect(css).toContain(rule)
+    }
   })
 })

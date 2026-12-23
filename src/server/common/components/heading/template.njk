@@ -1,7 +1,6 @@
 <div class="app-heading" data-testid="app-heading">
-  <h1 class="app-heading__title" data-testid="app-heading-title">{{ params.text }}</h1>
-
   {% if params.caption %}
-    <span class="app-heading__caption" data-testid="app-heading-caption">{{ params.caption }}</span>
+    <p class="eyebrow" data-testid="app-heading-caption">{{ params.caption }}</p>
   {% endif %}
+  <h1 class="app-heading__title" data-testid="app-heading-title">{{ params.text }}</h1>
 </div>

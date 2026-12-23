@@ -1,0 +1,11 @@
+// The small label above a heading.
+// From the frontend's site/_skip-link-and-pages.scss (.eyebrow). The site's muted colour passes
+// AA on the page’s background (5.5:1), so the label stays readable.
+.eyebrow {
+  margin: 0 0 var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+}

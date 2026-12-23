@@ -49,6 +49,27 @@ describe('#homeController', () => {
     expect($('a[href="/auth/sign-out"]').text()).toBe('Sign out')
   })
 
+  test('has the site’s header, with sign-out for a signed-in person', async () => {
+    const { result } = await server.inject({ url: '/', auth: signedIn() })
+    const $ = load(result)
+
+    expect($('body > a.skip-link').attr('href')).toBe('#main-content')
+    expect($('header.site-header a.wordmark').text()).toBe(
+      'Innovation Hub admin'
+    )
+    expect($('header nav[aria-label="Account"] a').attr('href')).toBe(
+      '/auth/sign-out'
+    )
+  })
+
+  test('offers no sign-out on an open page', async () => {
+    const { result } = await server.inject('/privacy')
+    const $ = load(result)
+
+    expect($('header.site-header a.wordmark')).toHaveLength(1)
+    expect($('a[href="/auth/sign-out"]')).toHaveLength(0)
+  })
+
   test('sends someone without a session to sign in', async () => {
     const { statusCode, headers } = await server.inject('/')
 

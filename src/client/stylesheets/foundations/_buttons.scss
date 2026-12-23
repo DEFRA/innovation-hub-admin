@@ -1,0 +1,25 @@
+// The site's pill buttons.
+// From the frontend's site/_skip-link-and-pages.scss (.text-button).
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-height: 42px;
+  padding: 0 var(--space-md);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  text-box: trim-both cap alphabetic;
+  border: 1.5px solid var(--foreground);
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  background: var(--foreground);
+  color: var(--offwhite);
+}

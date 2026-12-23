@@ -1,13 +1,10 @@
+// The page's heading, as the site's workshop page heads its page
+// (the frontend's site/_skip-link-and-pages.scss, .workshop-heading h1), with its eyebrow above.
 .app-heading {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-lg);
 }
 
 .app-heading__title {
-  margin: 0 0 5px;
-  font-size: 2.5rem;
-}
-
-.app-heading__caption {
-  display: block;
-  font-size: 1.125rem;
+  margin: 0;
+  font: 700 clamp(2.5rem, 5vw, 4.8rem) / 0.95 var(--font-display);
 }

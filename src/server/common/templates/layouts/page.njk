@@ -1,4 +1,4 @@
-{# The site's own layout. Pages work without JavaScript; the script only adds to them. #}
+{# The service's own layout, in the reader's site's look. Pages work without JavaScript; the script only adds to them. #}
 {% from "heading/macro.njk" import appHeading %}
 <!DOCTYPE html>
 <html lang="en">
@@ -10,13 +10,19 @@
     <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
   </head>
   <body>
-    <a href="#main-content" class="app-skip-link">Skip to main content</a>
+    {# First focusable element on every page: jumps past the site header (WCAG 2.4.1) #}
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <header class="app-header">
-      <a href="{{ serviceUrl }}" class="app-header__service-name">{{ serviceName }}</a>
+    <header class="site-header">
+      <a class="wordmark" href="{{ serviceUrl }}">{{ serviceName }}</a>
+      {% if isSignedIn %}
+        <nav aria-label="Account">
+          <a href="/auth/sign-out">Sign out</a>
+        </nav>
+      {% endif %}
     </header>
 
-    <main id="main-content" class="app-main-wrapper">
+    <main id="main-content" class="app-main" tabindex="-1">
       {% block content %}{% endblock %}
     </main>
 
