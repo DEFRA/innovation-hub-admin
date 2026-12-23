@@ -1,6 +1,8 @@
 // The admin's components, in the site's look. Each one's styles sit beside its template.
 @use 'heading/heading';
 @use 'field/field';
+@use 'fieldset/fieldset';
+@use 'inset-text/inset-text';
 @use 'character-count/character-count';
 @use 'error-summary/error-summary';
 @use 'radios/radios';

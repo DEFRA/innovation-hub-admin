@@ -1,0 +1,4 @@
+{% macro appFieldset(params) %}
+    {%- set fieldsetContent = caller() if caller else "" -%}
+    {%- include "./template.njk" -%}
+{% endmacro %}

@@ -9,6 +9,7 @@ import { cookies } from '../routes/cookies/index.js'
 import { sessions } from '../routes/sessions/index.js'
 import { content } from '../routes/content/index.js'
 import { organisations } from '../routes/organisations/index.js'
+import { cards } from '../routes/cards/index.js'
 import { health } from '../routes/health/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { config } from '#/config/config.js'
@@ -30,7 +31,8 @@ export const router = {
         cookies,
         sessions,
         content,
-        organisations
+        organisations,
+        cards
       ])
 
       // Static assets

@@ -75,7 +75,7 @@ export const chosenController = {
       )
     }
     // Chosen now, or already: either way the page says which it is
-    return h.redirect(statusCode === 200 ? '/' : '/organisation')
+    return h.redirect(statusCode === 200 ? '/cards' : '/organisation')
   }
 }
 

@@ -1,0 +1,41 @@
+{% extends 'layouts/page.njk' %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "tag/macro.njk" import appTag %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Your cards' }) }}
+
+  <p>A card is one idea, written one section at a time. When it is ready, send it for review: an editor reads it, then publishes it or returns it to you with comments.</p>
+
+  <form method="post" action="/cards" data-testid="start-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    {{ appButton({ text: 'Start a card' }) }}
+  </form>
+
+  {% if cards.length %}
+    <table class="app-table" data-testid="cards">
+      <caption class="visually-hidden">Your cards</caption>
+      <thead>
+        <tr><th scope="col">Card</th><th scope="col">Status</th><th scope="col">Last changed</th></tr>
+      </thead>
+      <tbody>
+        {% for card in cards %}
+          <tr>
+            <td><a href="/cards/{{ card.id }}">{{ card.title }}</a></td>
+            <td>{{ appTag(card.statusTag) }}</td>
+            <td>{{ card.updatedAt | formatDate("d MMMM yyyy 'at' HH:mm") }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p data-testid="no-cards">You have not started a card yet.</p>
+  {% endif %}
+
+  <p><a href="/">Back to admin home</a></p>
+{% endblock %}

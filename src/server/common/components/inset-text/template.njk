@@ -1,0 +1,10 @@
+{#
+  Text set apart from what is around it, such as an example, as the GOV.UK Design System's inset
+  text. The text is the caller's block.
+
+  params.title  a short label above it, if any
+#}
+<div class="app-inset-text" data-testid="inset-text">
+  {% if params.title %}<p class="app-inset-text__title">{{ params.title }}</p>{% endif %}
+  {{ insetContent | safe }}
+</div>

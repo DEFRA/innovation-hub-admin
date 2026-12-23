@@ -1,0 +1,22 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Delete ' + cardTitle + '?', caption: 'Card' }) }}
+
+  <p>The card and everything written in it will be deleted. This cannot be undone.</p>
+
+  <form method="post" data-testid="delete-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ card.revision }}">
+    <div class="app-button-group">
+      {{ appButton({ text: 'Delete the card', variant: 'warning' }) }}
+      <a href="/cards/{{ card.id }}">Keep it</a>
+    </div>
+  </form>
+{% endblock %}

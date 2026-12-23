@@ -1,0 +1,26 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({ text: 'History', caption: cardTitle }) }}
+
+  <table class="app-table" data-testid="history">
+    <caption class="visually-hidden">The card’s history, newest first</caption>
+    <thead>
+      <tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+        <tr>
+          <td>{{ event.at | formatDate("d MMMM yyyy 'at' HH:mm") }}</td>
+          <td>{{ event.who or 'Someone no longer here' }}</td>
+          <td>
+            {{ event.what }}
+            {% if event.comments %}<p class="app-comments">{{ event.comments }}</p>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if cardHref %}<p><a href="{{ cardHref }}">Back to the card</a></p>{% else %}<p><a href="/">Back to admin home</a></p>{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+// Related answers under one question, as the GOV.UK Design System's fieldset, in the site's type
+.app-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-fieldset__legend {
+  margin-bottom: var(--space-xs);
+  padding: 0;
+  font: 600 1.125rem/1.35 var(--font-body);
+}
+
+// A group inside a group, such as one figure of a list: set off by a rule, as the site sets off
+// the rows of a card
+.app-fieldset--small {
+  padding-top: var(--space-md);
+  border-top: 1.5px solid var(--line);
+}
+
+.app-fieldset--small > .app-fieldset__legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-sm);
+  font: 500 0.875rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+}
+
+.app-fieldset--small > .app-fieldset__legend + * {
+  clear: left;
+}
+
+.app-fieldset .app-field {
+  margin-bottom: var(--space-md);
+}

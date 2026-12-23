@@ -22,6 +22,8 @@
 
 .app-summary-list__value {
   overflow-wrap: anywhere;
+  // An answer keeps the line breaks it was written with
+  white-space: pre-line;
 }
 
 .app-summary-list__value > :first-child {

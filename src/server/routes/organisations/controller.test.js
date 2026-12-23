@@ -69,7 +69,7 @@ describe('#organisations routes', () => {
       expect(page.$('input[type="radio"]')).toHaveLength(1)
     })
 
-    test('sets it, then goes home', async () => {
+    test('sets it, then goes to their cards', async () => {
       answers['PUT /people/me/organisation'] = {
         statusCode: 200,
         payload: { organisation: madeUp }
@@ -85,7 +85,7 @@ describe('#organisations routes', () => {
       )
 
       expect(sent.statusCode).toBe(302)
-      expect(sent.response.headers.location).toBe('/')
+      expect(sent.response.headers.location).toBe('/cards')
       expect(backend.put).toHaveBeenCalledWith(
         '/people/me/organisation',
         { organisationId: madeUp.id },

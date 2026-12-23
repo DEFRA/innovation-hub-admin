@@ -8,6 +8,7 @@
     {{ appHeading({ text: 'Your organisation' }) }}
     <p data-testid="your-organisation">You write cards for {{ organisation.name }}.</p>
     <p>If this is wrong, ask an admin to change it.</p>
+    <p><a href="/cards">Your cards</a></p>
   {% elif organisations.length %}
     {% if error %}
       {{ appErrorSummary({ errors: [{ text: error, href: '#organisation' }] }) }}
