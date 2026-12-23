@@ -125,7 +125,17 @@ describe('#auth routes', () => {
     expect((await home(cookie)).statusCode).toBe(200)
   })
 
-  test('a reader without the admin role is refused, with no session', async () => {
+  test.each([
+    ['author', roles.author],
+    ['editor', roles.editor]
+  ])('the %s role on its own is enough', async (_name, role) => {
+    oidc.callback.mockResolvedValue(tokensFor([role]))
+    const { cookie } = await signIn('/')
+
+    expect((await home(cookie)).statusCode).toBe(200)
+  })
+
+  test('a reader with no role of this service is refused, with no session', async () => {
     oidc.callback.mockResolvedValue(tokensFor([roles.reader]))
     const { callback, cookie } = await signIn('/')
 

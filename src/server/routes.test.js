@@ -2,6 +2,8 @@ import { load } from 'cheerio'
 
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { roles } from '#/server/plugins/auth.js'
+import { signedIn } from '#/test-helpers/auth.js'
 
 // The open routes, as contracts/routes.md lists them. Every other route needs sign-in.
 const openRoutes = [
@@ -46,6 +48,35 @@ describe('every route', () => {
     const open = routes.filter(({ auth }) => !auth).map(({ name }) => name)
 
     expect(open.sort()).toEqual([...openRoutes].sort())
+  })
+
+  test('every protected route says which roles it allows', () => {
+    const adminOnly = (name) => / \/(content|sessions)(\/|$)/.test(name)
+
+    for (const { name, route } of routes.filter(
+      ({ name }) => !openRoutes.includes(name)
+    )) {
+      const scope = server.auth.lookup(route)?.access?.[0]?.scope?.selection
+      expect({ name, scope }).toEqual({
+        name,
+        scope: adminOnly(name)
+          ? [roles.admin]
+          : [roles.admin, roles.editor, roles.author]
+      })
+    }
+  })
+
+  test.each([
+    ['an author', roles.author],
+    ['an editor', roles.editor]
+  ])('refuses %s the admins’ pages', async (_who, role) => {
+    for (const url of ['/content', '/content/import', '/sessions']) {
+      const { statusCode } = await server.inject({
+        url,
+        auth: signedIn([role])
+      })
+      expect({ url, statusCode }).toEqual({ url, statusCode: 403 })
+    }
   })
 
   test('every other route requires a session', () => {
