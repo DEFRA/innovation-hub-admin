@@ -1,0 +1,36 @@
+{#
+  Any number of choices from a list, as the GOV.UK Design System's checkboxes: a fieldset whose
+  legend asks the question, then a checkbox for each answer.
+
+  params.idPrefix  the checkboxes' ids: the first takes it alone, so an error links to it; the
+                   rest add -2, -3 and so on
+  params.name      the name sent with the form, once for each answer checked
+  params.legend    the question
+  params.hint      text that helps people answer, if any
+  params.error     what is wrong with the answers, if anything
+  params.values    the answers so far
+  params.items     each { value, text, hint }
+#}
+{% set describedBy = ((params.idPrefix + '-hint ') if params.hint else '') + ((params.idPrefix + '-error') if params.error else '') %}
+{% set values = params.values or [] %}
+<div class="app-field{% if params.error %} app-field--error{% endif %}">
+  <fieldset class="app-checkboxes"{% if describedBy | trim %} aria-describedby="{{ describedBy | trim }}"{% endif %}>
+    <legend class="app-checkboxes__legend">{{ params.legend }}</legend>
+    {% if params.hint %}
+      <div class="app-hint" id="{{ params.idPrefix }}-hint">{{ params.hint }}</div>
+    {% endif %}
+    {% if params.error %}
+      <p class="app-error-message" id="{{ params.idPrefix }}-error"><span class="visually-hidden">Error:</span> {{ params.error }}</p>
+    {% endif %}
+    {% for item in params.items %}
+      {% set id = params.idPrefix if loop.first else params.idPrefix + '-' + loop.index %}
+      <div class="app-checkboxes__item">
+        <input class="app-checkboxes__input" id="{{ id }}" name="{{ params.name }}" type="checkbox" value="{{ item.value }}"{% if item.value in values %} checked{% endif %}{% if item.hint %} aria-describedby="{{ id }}-item-hint"{% endif %}>
+        <label class="app-checkboxes__label" for="{{ id }}">{{ item.text }}</label>
+        {% if item.hint %}
+          <div class="app-hint app-checkboxes__hint" id="{{ id }}-item-hint">{{ item.hint }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </fieldset>
+</div>

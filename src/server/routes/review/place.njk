@@ -1,6 +1,7 @@
 {% extends 'layouts/page.njk' %}
 {% from "error-summary/macro.njk" import appErrorSummary %}
 {% from "radios/macro.njk" import appRadios %}
+{% from "checkboxes/macro.njk" import appCheckboxes %}
 {% from "button/macro.njk" import appButton %}
 
 {% block content %}
@@ -55,6 +56,26 @@
         </div>
       </fieldset>
     </div>
+
+    <h2>Elsewhere in the pack</h2>
+    {{ appCheckboxes({
+      idPrefix: 'people',
+      name: 'people',
+      legend: 'The people who inspired it',
+      hint: 'Choose any of the inspiration page’s lanes: the card is listed in each, with the people it names.',
+      values: people.values,
+      error: people.error,
+      items: people.items
+    }) }}
+    {{ appCheckboxes({
+      idPrefix: 'connected',
+      name: 'connected',
+      legend: 'Connected ideas in the pack',
+      hint: 'Choose the cards it connects to. They are listed on its page. To list this card on theirs, place them in the same way.',
+      values: connected.values,
+      error: connected.error,
+      items: connected.items
+    }) }}
 
     <div class="app-button-group">
       {{ appButton({ text: 'Save and publish' if published else 'Save' }) }}

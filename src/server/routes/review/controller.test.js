@@ -85,6 +85,17 @@ const drawings = [
   }
 ]
 
+const views = {
+  people: [
+    { key: 'made-up-area', name: 'A made-up area', people: ['Made-up person'] },
+    { key: 'made-up-wild', name: 'A made-up wild area', people: [] }
+  ],
+  ideas: [
+    { number: 1, title: 'A made-up idea' },
+    { number: 2, title: 'Another made-up idea' }
+  ]
+}
+
 describe('#review routes', () => {
   let server
   let backend
@@ -109,7 +120,8 @@ describe('#review routes', () => {
       'GET /content/authoring': { statusCode: 200, payload: { on: true } },
       [`GET /playcards/${id}`]: { statusCode: 200, payload: sentCard() },
       'GET /playcards/areas': { statusCode: 200, payload: places },
-      'GET /playcards/illustrations': { statusCode: 200, payload: drawings }
+      'GET /playcards/illustrations': { statusCode: 200, payload: drawings },
+      'GET /playcards/views': { statusCode: 200, payload: views }
     }
     const call = (method) =>
       vi.fn(async (path) => answers[`${method} ${path}`] ?? { statusCode: 500 })
@@ -381,7 +393,9 @@ describe('#review routes', () => {
           area: 'made-up-area',
           group: 0,
           position: 1,
-          illustration: 'media/images/other.svg'
+          illustration: 'media/images/other.svg',
+          people: [],
+          connected: []
         },
         { userToken: 'made-up-access-token' }
       )
@@ -403,7 +417,46 @@ describe('#review routes', () => {
       expect(backend.put.mock.calls[0][1]).toEqual({
         revision: 4,
         area: 'made-up-wild',
-        illustration: 'media/images/made-up.svg'
+        illustration: 'media/images/made-up.svg',
+        people: [],
+        connected: []
+      })
+    })
+
+    test('offers the people and connected ideas, checks those chosen, and sends each as a list', async () => {
+      answers[`GET /playcards/${id}`].payload = sentCard({
+        placement: { area: 'made-up-wild', people: ['made-up-wild'] }
+      })
+      answers[`PUT /playcards/${id}/placement`] = {
+        statusCode: 200,
+        payload: sentCard()
+      }
+      const browser = editor()
+      const page = await browser.open(`/review/${id}/place`)
+
+      expect(texts(page, 'label[for^="people"]')).toEqual([
+        'A made-up area',
+        'A made-up wild area'
+      ])
+      expect(page.$('#people-item-hint').text()).toBe(
+        'Inspired by Made-up person'
+      )
+      expect(page.$('#people-2').is(':checked')).toBe(true)
+      expect(texts(page, 'label[for^="connected"]')).toEqual([
+        '1 A made-up idea',
+        '2 Another made-up idea'
+      ])
+
+      await browser.send(page, '[data-testid="place-form"]', {
+        place: 'made-up-wild',
+        illustration: 'media/images/made-up.svg',
+        people: ['made-up-area', 'made-up-wild'],
+        connected: '2'
+      })
+
+      expect(backend.put.mock.calls[0][1]).toMatchObject({
+        people: ['made-up-area', 'made-up-wild'],
+        connected: [2]
       })
     })
 

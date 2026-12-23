@@ -84,11 +84,32 @@ function placeText(card, places) {
   return `${name}, in ${inGroup.name}, ${before ? `after ${before.title}` : 'first'}`
 }
 
+const onPlacePage = ['placement', 'illustration', 'area', 'people', 'connected']
+
+/** The card's people and connected ideas, in words, from the pack's lists. */
+function viewsText(card, views) {
+  const lanes = new Map(views.people.map((lane) => [lane.key, lane]))
+  const ideas = new Map(views.ideas.map((idea) => [idea.number, idea]))
+  const people = (card.placement?.people ?? [])
+    .map((key) => lanes.get(key))
+    .filter(Boolean)
+    .map((lane) => `${lane.name} (${lane.people.join(', ')})`)
+  const connected = (card.placement?.connected ?? [])
+    .map((number) => ideas.get(number))
+    .filter(Boolean)
+    .map(({ number, title }) => `${number} ${title}`)
+  return {
+    people: people.length ? people.join('; ') : 'None chosen',
+    connected: connected.length ? connected.join('; ') : 'None chosen'
+  }
+}
+
 async function showCard(request, h, card, { problems = [], stale } = {}) {
-  const [places, drawings, authoring] = await Promise.all([
+  const [places, drawings, authoring, views] = await Promise.all([
     backendGet(request, '/playcards/areas', 'the areas'),
     backendGet(request, '/playcards/illustrations', 'the drawings'),
-    backendGet(request, '/content/authoring', 'whether cards can be approved')
+    backendGet(request, '/content/authoring', 'whether cards can be approved'),
+    backendGet(request, '/playcards/views', 'the pack’s other views')
   ])
   const drawing = drawings.find(({ path }) => path === card.illustration)
   const sent = isSent(card)
@@ -99,10 +120,9 @@ async function showCard(request, h, card, { problems = [], stale } = {}) {
     ...(stale ? [{ text: staleMessage, href: reviewUrl(card.id) }] : []),
     ...problems.map(({ field, message }) => ({
       text: message,
-      href:
-        field === 'placement' || field === 'illustration' || field === 'area'
-          ? reviewUrl(card.id, '/place')
-          : `/cards/${card.id}`
+      href: onPlacePage.includes(field)
+        ? reviewUrl(card.id, '/place')
+        : `/cards/${card.id}`
     }))
   ]
   const [notice] = request.yar.flash(noticeKey)
@@ -120,6 +140,7 @@ async function showCard(request, h, card, { problems = [], stale } = {}) {
       canApprove,
       previewHref: previewUrl(card.id),
       place: placeText(card, places),
+      views: viewsText(card, views),
       drawing: drawing && { src: drawingUrl(drawing.address) },
       sections: answerSections(card)
     })
@@ -267,14 +288,17 @@ async function showPlace(
   card,
   { chosen, problems = [], stale } = {}
 ) {
-  const [places, drawings] = await Promise.all([
+  const [places, drawings, views] = await Promise.all([
     backendGet(request, '/playcards/areas', 'the areas'),
-    backendGet(request, '/playcards/illustrations', 'the drawings')
+    backendGet(request, '/playcards/illustrations', 'the drawings'),
+    backendGet(request, '/playcards/views', 'the pack’s other views')
   ])
   const published = card.status === 'published'
   const current = chosen ?? {
     place: card.placement ? placeValue(card.placement) : undefined,
-    illustration: card.illustration
+    illustration: card.illustration,
+    people: card.placement?.people ?? [],
+    connected: (card.placement?.connected ?? []).map(String)
   }
   const errorFor = (field) =>
     problems.find((problem) => problem.field === field)?.message
@@ -297,12 +321,16 @@ async function showPlace(
   }))
   const placeError = errorFor('area')
   const illustrationError = errorFor('illustration')
+  const peopleError = errorFor('people')
+  const connectedError = errorFor('connected')
   const errorList = [
     ...(stale ? [{ text: staleMessage, href: reviewUrl(card.id) }] : []),
     ...(placeError ? [{ text: placeError, href: '#place' }] : []),
     ...(illustrationError
       ? [{ text: illustrationError, href: '#illustration' }]
-      : [])
+      : []),
+    ...(peopleError ? [{ text: peopleError, href: '#people' }] : []),
+    ...(connectedError ? [{ text: connectedError, href: '#connected' }] : [])
   ]
 
   return h
@@ -323,6 +351,27 @@ async function showPlace(
       })),
       placeError,
       illustrationError,
+      people: {
+        items: views.people.map((lane) => ({
+          value: lane.key,
+          text: lane.name,
+          hint: lane.people.length
+            ? `Inspired by ${lane.people.join(', ')}`
+            : undefined
+        })),
+        values: current.people,
+        error: peopleError
+      },
+      connected: {
+        items: views.ideas
+          .filter(({ number }) => number !== card.number)
+          .map(({ number, title }) => ({
+            value: String(number),
+            text: `${number} ${title}`
+          })),
+        values: current.connected,
+        error: connectedError
+      },
       errorList
     })
     .code(stale ? 409 : errorList.length ? 400 : 200)
@@ -347,9 +396,13 @@ export const placeController = {
     if (!isSent(card) && card.status !== 'published') {
       return h.redirect(reviewUrl(card.id))
     }
+    // A checkbox sends its value once for each one checked: none, one or a list
+    const checked = (name) => [request.payload?.[name] ?? []].flat()
     const chosen = {
       place: request.payload?.place,
-      illustration: request.payload?.illustration
+      illustration: request.payload?.illustration,
+      people: checked('people'),
+      connected: checked('connected')
     }
     const place = parsePlace(chosen.place)
     const problems = [
@@ -371,7 +424,9 @@ export const placeController = {
         area: place.area,
         ...(place.group !== undefined && { group: place.group }),
         ...(place.position !== undefined && { position: place.position }),
-        illustration: chosen.illustration
+        illustration: chosen.illustration,
+        people: chosen.people,
+        connected: chosen.connected.map(Number)
       },
       token(request)
     )

@@ -30,7 +30,9 @@
   {% set canPlace = sent or card.status == 'published' %}
   {{ appSummaryList({ rows: [
     { key: 'Where it goes', value: place or 'Not chosen yet', actions: [{ href: '/review/' + card.id + '/place', text: 'Change' if place else 'Choose', visuallyHiddenText: 'where it goes' }] if canPlace else [] },
-    { key: 'Its illustration', value: 'Chosen, shown below' if drawing else 'Not chosen yet', actions: [{ href: '/review/' + card.id + '/place', text: 'Change' if drawing else 'Choose', visuallyHiddenText: 'its illustration' }] if canPlace else [] }
+    { key: 'Its illustration', value: 'Chosen, shown below' if drawing else 'Not chosen yet', actions: [{ href: '/review/' + card.id + '/place', text: 'Change' if drawing else 'Choose', visuallyHiddenText: 'its illustration' }] if canPlace else [] },
+    { key: 'The people who inspired it', value: views.people, actions: [{ href: '/review/' + card.id + '/place', text: 'Change', visuallyHiddenText: 'the people who inspired it' }] if canPlace else [] },
+    { key: 'Connected ideas in the pack', value: views.connected, actions: [{ href: '/review/' + card.id + '/place', text: 'Change', visuallyHiddenText: 'its connected ideas' }] if canPlace else [] }
   ] }) }}
   {% if drawing %}
     <img class="app-drawing" src="{{ drawing.src }}" alt="" data-testid="drawing">
