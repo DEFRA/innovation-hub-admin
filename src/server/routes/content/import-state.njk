@@ -57,6 +57,17 @@
       {% endfor %}
       <li>{{ summary.media }}</li>
     </ul>
+    {% if found.leftOut %}
+      <h3>The package’s cards</h3>
+      {% if found.leftOut.length %}
+        <p>Card writing is on, so the cards come from this service, not the package. These cards in the package are not cards here, so they were left out. To add one, write it as a card.</p>
+        <ul data-testid="left-out">
+          {% for key in found.leftOut %}<li>{{ key }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p data-testid="none-left-out">Card writing is on, so the cards come from this service, not the package. Every card in the package is a card here.</p>
+      {% endif %}
+    {% endif %}
     {% if summary.unusedMedia.length %}
       <h3>Media files not loaded</h3>
       <p>No item uses these files, so they were left out:</p>
