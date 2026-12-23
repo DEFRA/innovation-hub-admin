@@ -256,6 +256,38 @@ describe('#content import pages', () => {
       expect($('[data-testid="check-again"]')).toHaveLength(0)
     })
 
+    test('after card writing is switched on, lists the package’s cards left out', async () => {
+      setImport({
+        status: 'complete',
+        versionId: 'v2',
+        summary: { items: { experiment: 3 }, media: 0, unusedMedia: [] },
+        leftOut: ['made-up-new-card']
+      })
+
+      const { $ } = await open()
+
+      expect($('[data-testid="left-out"] li').text()).toBe('made-up-new-card')
+    })
+
+    test('after the switch, says when no card was left out; before it, says nothing', async () => {
+      setImport({
+        status: 'complete',
+        versionId: 'v2',
+        summary: { items: { experiment: 3 }, media: 0, unusedMedia: [] },
+        leftOut: []
+      })
+      expect((await open()).$('[data-testid="none-left-out"]')).toHaveLength(1)
+
+      setImport({
+        status: 'complete',
+        versionId: 'v2',
+        summary: { items: { experiment: 3 }, media: 0, unusedMedia: [] }
+      })
+      const { $ } = await open()
+      expect($('[data-testid="none-left-out"]')).toHaveLength(0)
+      expect($('[data-testid="left-out"]')).toHaveLength(0)
+    })
+
     test('when unchanged, says nothing was loaded', async () => {
       setImport({
         status: 'complete',
