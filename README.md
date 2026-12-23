@@ -13,6 +13,12 @@ Core delivery platform Node.js Frontend Template.
   - [Ports](#ports)
   - [Sign-in stub users](#sign-in-stub-users)
   - [Settings](#settings)
+- [Pages and roles](#pages-and-roles)
+- [Writing and reviewing playcards](#writing-and-reviewing-playcards)
+  - [Switching card writing on](#switching-card-writing-on)
+  - [Writing a card](#writing-a-card)
+  - [Reviewing a card](#reviewing-a-card)
+  - [Changing, hiding and undoing](#changing-hiding-and-undoing)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
 - [Local Development](#local-development)
@@ -128,6 +134,7 @@ The defaults suit the local stack. The ones you might change:
 | `EXTERNAL_BASE_URL`           | `http://localhost:3002`                                           | The address people use, for the sign-in callback                                                                                               |
 | `BACKEND_DEVELOPMENT_TOKEN`   | none                                                              | The backend's shared development token. Local only: put it in `.env`                                                                           |
 | `BACKEND_URL`                 | `http://localhost:3001`                                           | The backend                                                                                                                                    |
+| `FRONTEND_URL`                | `http://localhost:3000`                                           | The reader's site, where a card is previewed, and which a published card's confirmation links to                                               |
 | `OIDC_DISCOVERY_URI`          | `http://localhost:8180/entra/.well-known/openid-configuration`    | The sign-in provider                                                                                                                           |
 | `SESSION_LIFETIME_MS`         | 8 hours                                                           | How long a session lasts before sign-in is needed again                                                                                        |
 | `SESSION_REVOCATION_CACHE_MS` | `60000`                                                           | How long to keep the backend's answer to whether an admin ended a person's sessions                                                            |
@@ -136,6 +143,78 @@ The defaults suit the local stack. The ones you might change:
 | `SERVICE_DISPLAY_NAME`        | `Innovation Hub admin`                                            | The service's name in every page's header and title. The logs keep the service's ID                                                            |
 
 All settings, with their descriptions, are in [src/config/config.js](./src/config/config.js).
+
+## Pages and roles
+
+Every page needs sign-in, except `/health`, `/robots.txt`, sign-in and sign-out, `/privacy`,
+`/cookies` and `/access-refused`. Each page needs one of the roles below, checked on the server,
+and the backend checks the role again on every write. Someone with none of them sees the
+access-refused page. Readers use the frontend, not this service, so someone who reads and also
+works here needs both roles.
+
+| Pages                                   | Role                    | What                                                                                      |
+| :-------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------- |
+| `/`                                     | Admin, Author or Editor | The admin home, linking to what each role can do                                          |
+| `/sessions`                             | Admin                   | End a person's sessions in every service                                                  |
+| `/content`, `/content/import…`          | Admin                   | The kept content versions, importing a content package, and making a version active       |
+| `/content/authoring`                    | Admin                   | Switch card writing on                                                                    |
+| `/organisations`, `/organisations/{id}` | Admin                   | The organisations authors write for                                                       |
+| `/organisation`                         | Author or Editor        | Choose your own organisation, before your first card                                      |
+| `/cards`, `/cards/{id}…`                | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft |
+| `/review`, `/review/{id}…`              | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show          |
+
+An author sees and changes only their own cards: another author's card answers "Page not found".
+An editor can open any card, and can correct the wording of one sent for review.
+
+## Writing and reviewing playcards
+
+A playcard is a curated idea: an experiment page in the pack. Authors write them here in a form,
+editors review them, and an approved card is published at once, for every reader.
+
+### Switching card writing on
+
+Until an admin switches card writing on, at `/content/authoring`, the pack's experiments come
+only from imported content packages: authors can write and send cards, and editors can read and
+return them, but not approve them. Switching on carries every experiment of the active version
+in as a published card, keeping its number, address and place. From then on the service's cards
+are the pack's experiments, and an import keeps them whatever its package holds. **Switching on
+cannot be undone.** Import the latest content first.
+
+### Writing a card
+
+1. An author starts a card at `/cards`. The first time, they choose their organisation.
+2. The task list shows the card's sections. Each section's page saves as it goes, and says what
+   each answer is for. A list, such as the figures or the quotes, offers one more blank row each
+   time it is saved, so it works without JavaScript.
+3. "Preview the card as readers will see it" opens the frontend's preview.
+4. "Check and send" lists anything still missing. Once nothing is, "Send for review" sends it,
+   and it cannot be changed while it is with an editor.
+
+### Reviewing a card
+
+At `/review` an editor sees the cards waiting for review, oldest first. On a card's page they
+can preview it, read its history and answers, and correct its wording. Then:
+
+- **Return it with comments:** the author sees the comments on their card, puts it right and
+  sends it again.
+- **Choose where it goes:** an area, and in a themes area its group and place; its drawing, from
+  the pack's drawings, each named by the cards that use it; the people who inspired it (the
+  inspiration page's lanes); and the cards it connects to. A published card in an area whose
+  layout is fixed, such as a sequence, keeps its place.
+- **Approve and publish:** the card gets the next free number and its address, and a new content
+  version is published with it in place. The confirmation links to its page and its area.
+
+### Changing, hiding and undoing
+
+- **A change:** on a published card, "Change this card" starts a change. It is written, sent and
+  reviewed as a new card is, while readers keep the published card. Approving it replaces the
+  card at the same address.
+- **Hiding:** on a published card's review page, an editor can hide it from readers, and show it
+  again, each after a confirmation. While hidden, its page answers "Page not found". Shown
+  again, it comes back at the same address and place.
+- **Undoing:** every approval, placement and hide publishes a new content version. An admin can
+  go back to the version before with "Make active" at `/content`. The cards keep their own
+  state, so the next publish or import puts the latest cards back.
 
 ## Server-side Caching
 
