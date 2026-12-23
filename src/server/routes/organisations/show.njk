@@ -1,0 +1,45 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if error %}
+    {{ appErrorSummary({ errors: [{ text: error, href: '#name' }] }) }}
+  {% endif %}
+
+  {{ appHeading({ text: organisation.name, caption: 'Organisation' }) }}
+
+  <form method="post" novalidate data-testid="rename-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="action" value="rename">
+    {{ appTextInput({
+      id: 'name',
+      label: 'Name',
+      value: name,
+      error: error,
+      width: 30
+    }) }}
+    {{ appButton({ text: 'Save name' }) }}
+  </form>
+
+  {% if organisation.retired %}
+    <h2>Bring it back</h2>
+    <p>It is retired, so authors cannot choose it. Bring it back to offer it again.</p>
+    <form method="post" data-testid="retire-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="action" value="restore">
+      {{ appButton({ text: 'Bring back', variant: 'secondary' }) }}
+    </form>
+  {% else %}
+    <h2>Retire it</h2>
+    <p>A retired organisation is no longer offered to authors choosing theirs. Cards and people that have it keep it.</p>
+    <form method="post" data-testid="retire-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="action" value="retire">
+      {{ appButton({ text: 'Retire', variant: 'warning' }) }}
+    </form>
+  {% endif %}
+
+  <p><a href="/organisations">Back to organisations</a></p>
+{% endblock %}

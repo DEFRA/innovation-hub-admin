@@ -46,6 +46,9 @@ describe('#homeController', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     expect($('[data-testid="admin-tasks"]')).toHaveLength(0)
+    expect($('[data-testid="card-tasks"] a[href="/organisation"]').text()).toBe(
+      'Your organisation'
+    )
     expect($('a[href="/auth/sign-out"]').text()).toBe('Sign out')
   })
 

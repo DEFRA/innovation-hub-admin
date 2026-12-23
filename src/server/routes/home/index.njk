@@ -10,9 +10,16 @@
 
   <p data-testid="signed-in-as">You are signed in as {{ name }}.</p>
 
+  {% if writesCards %}
+    <ul data-testid="card-tasks">
+      <li><a href="/organisation">Your organisation</a></li>
+    </ul>
+  {% endif %}
+
   {% if isAdmin %}
     <ul data-testid="admin-tasks">
       <li><a href="/content">Content</a></li>
+      <li><a href="/organisations">Organisations</a></li>
       <li><a href="/sessions">End a person’s sessions</a></li>
     </ul>
   {% endif %}

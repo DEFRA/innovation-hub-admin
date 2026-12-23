@@ -51,7 +51,16 @@ describe('every route', () => {
   })
 
   test('every protected route says which roles it allows', () => {
-    const adminOnly = (name) => / \/(content|sessions)(\/|$)/.test(name)
+    // The roles each part of the service allows, as contracts/routes.md lists them
+    const allowed = (name) => {
+      if (/ \/(content|sessions|organisations)(\/|$)/.test(name)) {
+        return [roles.admin]
+      }
+      if (/ \/organisation$/.test(name)) {
+        return [roles.author, roles.editor]
+      }
+      return [roles.admin, roles.editor, roles.author]
+    }
 
     for (const { name, route } of routes.filter(
       ({ name }) => !openRoutes.includes(name)
@@ -59,9 +68,7 @@ describe('every route', () => {
       const scope = server.auth.lookup(route)?.access?.[0]?.scope?.selection
       expect({ name, scope }).toEqual({
         name,
-        scope: adminOnly(name)
-          ? [roles.admin]
-          : [roles.admin, roles.editor, roles.author]
+        scope: allowed(name)
       })
     }
   })
@@ -70,7 +77,12 @@ describe('every route', () => {
     ['an author', roles.author],
     ['an editor', roles.editor]
   ])('refuses %s the admins’ pages', async (_who, role) => {
-    for (const url of ['/content', '/content/import', '/sessions']) {
+    for (const url of [
+      '/content',
+      '/content/import',
+      '/sessions',
+      '/organisations'
+    ]) {
       const { statusCode } = await server.inject({
         url,
         auth: signedIn([role])

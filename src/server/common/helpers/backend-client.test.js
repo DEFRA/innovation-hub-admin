@@ -82,6 +82,14 @@ describe('#createBackendClient', () => {
         }
       },
       {
+        method: 'DELETE',
+        path: '/playcards/made-up-card',
+        handler(request, h) {
+          received = request
+          return h.response().code(204)
+        }
+      },
+      {
         method: 'PUT',
         path: '/content/state',
         handler(request, h) {
@@ -155,6 +163,16 @@ describe('#createBackendClient', () => {
     expect(response).toEqual({ statusCode: 204, payload: null })
     expect(received.method).toBe('put')
     expect(received.payload).toEqual({ versionId: 'made-up-version' })
+  })
+
+  test('sends a DELETE', async () => {
+    const response = await client.delete('/playcards/made-up-card?revision=2', {
+      userToken: 'made-up-access-token'
+    })
+
+    expect(response).toEqual({ statusCode: 204, payload: null })
+    expect(received.method).toBe('delete')
+    expect(received.query).toEqual({ revision: '2' })
   })
 
   test('returns error responses to the caller', async () => {

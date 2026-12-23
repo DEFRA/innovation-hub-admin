@@ -1,0 +1,38 @@
+{#
+  One choice from a list, as the GOV.UK Design System's radios: a fieldset whose legend asks the
+  question, then a radio for each answer.
+
+  params.idPrefix            the radios' ids: the first takes it alone, so an error links to it;
+                             the rest add -2, -3 and so on
+  params.name                the name sent with the form
+  params.legend              the question
+  params.legendIsPageHeading the question is the page's h1, for a page that asks one question
+  params.hint                text that helps people answer, if any
+  params.error               what is wrong with the answer, if anything
+  params.value               the answer so far
+  params.items               each { value, text, hint }
+#}
+{% set describedBy = ((params.idPrefix + '-hint ') if params.hint else '') + ((params.idPrefix + '-error') if params.error else '') %}
+<div class="app-field{% if params.error %} app-field--error{% endif %}">
+  <fieldset class="app-radios"{% if describedBy | trim %} aria-describedby="{{ describedBy | trim }}"{% endif %}>
+    <legend class="app-radios__legend{% if params.legendIsPageHeading %} app-radios__legend--heading{% endif %}">
+      {% if params.legendIsPageHeading %}<h1 class="app-radios__heading">{{ params.legend }}</h1>{% else %}{{ params.legend }}{% endif %}
+    </legend>
+    {% if params.hint %}
+      <div class="app-hint" id="{{ params.idPrefix }}-hint">{{ params.hint }}</div>
+    {% endif %}
+    {% if params.error %}
+      <p class="app-error-message" id="{{ params.idPrefix }}-error"><span class="visually-hidden">Error:</span> {{ params.error }}</p>
+    {% endif %}
+    {% for item in params.items %}
+      {% set id = params.idPrefix if loop.first else params.idPrefix + '-' + loop.index %}
+      <div class="app-radios__item">
+        <input class="app-radios__input" id="{{ id }}" name="{{ params.name }}" type="radio" value="{{ item.value }}"{% if item.value == params.value %} checked{% endif %}{% if item.hint %} aria-describedby="{{ id }}-item-hint"{% endif %}>
+        <label class="app-radios__label" for="{{ id }}">{{ item.text }}</label>
+        {% if item.hint %}
+          <div class="app-hint app-radios__hint" id="{{ id }}-item-hint">{{ item.hint }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </fieldset>
+</div>

@@ -1,0 +1,54 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "tag/macro.njk" import appTag %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if error %}
+    {{ appErrorSummary({ errors: [{ text: error, href: '#name' }] }) }}
+  {% endif %}
+  {% if changed %}
+    {{ appNotificationBanner({ id: 'changed', type: 'success', heading: changed }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Organisations' }) }}
+
+  <p>Card authors choose the organisation they write for from this list. A retired organisation is no longer offered, and its cards keep it.</p>
+
+  {% if organisations.length %}
+    <table class="app-table" data-testid="organisations">
+      <caption class="visually-hidden">Organisations</caption>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Change</span></th></tr>
+      </thead>
+      <tbody>
+        {% for organisation in organisations %}
+          <tr>
+            <td>{{ organisation.name }}</td>
+            <td>{{ appTag({ text: 'Retired', colour: 'coral' }) if organisation.retired else 'Offered' }}</td>
+            <td><a href="/organisations/{{ organisation.id }}">Change<span class="visually-hidden"> {{ organisation.name }}</span></a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p data-testid="no-organisations">There are no organisations yet.</p>
+  {% endif %}
+
+  <h2>Add an organisation</h2>
+  <form method="post" action="/organisations" novalidate data-testid="add-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    {{ appTextInput({
+      id: 'name',
+      label: 'Name',
+      value: name,
+      error: error,
+      width: 30
+    }) }}
+    {{ appButton({ text: 'Add organisation' }) }}
+  </form>
+
+  <p><a href="/">Back to admin home</a></p>
+{% endblock %}
