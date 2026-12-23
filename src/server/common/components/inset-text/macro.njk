@@ -1,0 +1,4 @@
+{% macro appInsetText(params) %}
+    {%- set insetContent = caller() if caller else "" -%}
+    {%- include "./template.njk" -%}
+{% endmacro %}

@@ -1,0 +1,37 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "summary-list/macro.njk" import appSummaryList %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Check your card' if editable else 'Your answers', caption: cardTitle }) }}
+
+  {% if editable and missing.length %}
+    <h2>Still to do</h2>
+    <p>The card can be sent for review once these are written.</p>
+    <ul data-testid="missing">
+      {% for item in missing %}<li><a href="{{ item.href }}">{{ item.text }}</a></li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% for section in sections %}
+    <h2>{{ section.title }}</h2>
+    {{ appSummaryList({ rows: section.rows }) }}
+  {% endfor %}
+
+  {% if editable and not missing.length %}
+    <h2>Send it for review</h2>
+    <p>An editor reads it, then publishes it or returns it to you with comments. You cannot change it while it is with them.</p>
+    <form method="post" data-testid="send-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="revision" value="{{ card.revision }}">
+      {{ appButton({ text: 'Send for review' }) }}
+    </form>
+  {% endif %}
+
+  <p><a href="/cards/{{ card.id }}">Back to the card</a></p>
+{% endblock %}

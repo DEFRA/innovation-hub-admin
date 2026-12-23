@@ -35,6 +35,8 @@
 
 .app-notification-banner__content p {
   margin: 0 0 var(--space-sm);
+  // Text written by people, such as an editor's comments, keeps its line breaks
+  white-space: pre-line;
 }
 
 .app-notification-banner__content p:last-child {

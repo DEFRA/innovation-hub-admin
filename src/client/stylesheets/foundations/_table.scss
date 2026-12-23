@@ -22,3 +22,9 @@
   font: 600 0.75rem/1.4 var(--font-mono);
   text-transform: uppercase;
 }
+
+// The admin's own: comments in a cell keep the line breaks they were written with
+.app-table .app-comments {
+  margin: var(--space-xs) 0 0;
+  white-space: pre-line;
+}

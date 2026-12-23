@@ -1,0 +1,24 @@
+{#
+  Related answers grouped under one question, as the GOV.UK Design System's fieldset. The answers
+  are the caller's block.
+
+  params.id      the fieldset's id, so an error can link to it; its hint and error take it with
+                 -hint and -error
+  params.legend  what the answers are about
+  params.small   a legend in the label's size, for a group inside a group
+  params.hint    text that helps people answer, if any
+  params.error   what is wrong with the group, if anything
+#}
+{% set describedBy = ((params.id + '-hint ') if params.hint else '') + ((params.id + '-error') if params.error else '') %}
+<div class="app-field{% if params.error %} app-field--error{% endif %}">
+  <fieldset class="app-fieldset{% if params.small %} app-fieldset--small{% endif %}" id="{{ params.id }}"{% if describedBy | trim %} aria-describedby="{{ describedBy | trim }}"{% endif %}>
+    <legend class="app-fieldset__legend">{{ params.legend }}</legend>
+    {% if params.hint %}
+      <div class="app-hint" id="{{ params.id }}-hint">{{ params.hint }}</div>
+    {% endif %}
+    {% if params.error %}
+      <p class="app-error-message" id="{{ params.id }}-error"><span class="visually-hidden">Error:</span> {{ params.error }}</p>
+    {% endif %}
+    {{ fieldsetContent | safe }}
+  </fieldset>
+</div>

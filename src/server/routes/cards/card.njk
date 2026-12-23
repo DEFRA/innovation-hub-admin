@@ -1,0 +1,45 @@
+{% extends 'layouts/page.njk' %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "task-list/macro.njk" import appTaskList %}
+{% from "tag/macro.njk" import appTag %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+  {% if comments %}
+    {{ appNotificationBanner({ id: 'returned', title: 'Returned to you', heading: 'An editor returned your card with these comments:', text: comments }) }}
+  {% endif %}
+
+  {{ appHeading({ text: title, caption: 'Card' }) }}
+
+  <p data-testid="card-status">{{ appTag(statusTag) }}</p>
+
+  {% if card.organisation %}
+    <p>Written for {{ card.organisation }}{% if card.authorName %} by {{ card.authorName }}{% endif %}.</p>
+  {% endif %}
+
+  {% if editable %}
+    <p>Write each section in turn. A section marked to do is needed before the card can be sent for review.</p>
+  {% else %}
+    <p data-testid="not-editable">It is with an editor, so it cannot be changed until they return it. You can still read your answers.</p>
+  {% endif %}
+
+  {{ appTaskList({ idPrefix: 'section', items: tasks }) }}
+
+  <div class="app-button-group">
+    {% if editable %}
+      {{ appButton({ text: 'Check and send', href: '/cards/' + card.id + '/send' }) }}
+    {% else %}
+      {{ appButton({ text: 'Read your answers', href: '/cards/' + card.id + '/send', variant: 'secondary' }) }}
+    {% endif %}
+  </div>
+
+  <ul>
+    <li><a href="/cards/{{ card.id }}/history">The card’s history</a></li>
+    {% if canDelete %}<li><a href="/cards/{{ card.id }}/delete">Delete this card</a></li>{% endif %}
+  </ul>
+
+  <p><a href="/cards">Back to your cards</a></p>
+{% endblock %}

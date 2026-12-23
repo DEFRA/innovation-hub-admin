@@ -1,0 +1,25 @@
+// Text set apart, as the GOV.UK Design System's inset text, with the site's rule and mono label
+.app-inset-text {
+  margin: var(--space-md) 0 var(--space-xl);
+  padding: var(--space-sm) var(--space-md);
+  border-left: 4px solid var(--line);
+}
+
+.app-inset-text__title {
+  margin: 0 0 var(--space-xs);
+  font: 500 0.875rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+}
+
+.app-inset-text > :last-child {
+  margin-bottom: 0;
+}
+
+// Pairs inside it, such as a made-up example's answers
+.app-inset-text dt {
+  font-weight: 600;
+}
+
+.app-inset-text dd {
+  margin: 0 0 var(--space-sm);
+}

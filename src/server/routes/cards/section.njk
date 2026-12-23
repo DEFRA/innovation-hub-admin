@@ -1,0 +1,85 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "character-count/macro.njk" import appCharacterCount %}
+{% from "fieldset/macro.njk" import appFieldset %}
+{% from "inset-text/macro.njk" import appInsetText %}
+{% from "button/macro.njk" import appButton %}
+
+{% macro labelOf(control) %}{{ control.label }}{% if not control.needed %} (optional){% endif %}{% endmacro %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: section.title, caption: cardTitle }) }}
+
+  <p class="app-hint" data-testid="position">{{ position }}</p>
+  <p data-testid="purpose">{{ help.purpose }}</p>
+
+  {% call appInsetText({ title: 'An example, from a made-up card' }) %}
+    <dl class="app-example" data-testid="example">
+      {% for pair in help.example %}
+        <dt>{{ pair[0] }}</dt>
+        <dd>{{ pair[1] }}</dd>
+      {% endfor %}
+    </dl>
+  {% endcall %}
+
+  <form method="post" novalidate data-testid="section-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ revision }}">
+
+    {% for control in controls %}
+      {% if control.type == 'text' %}
+        {{ appTextInput({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error }) }}
+      {% elif control.type == 'prose' %}
+        {{ appCharacterCount({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error, maxLength: control.limit, rows: 8 }) }}
+      {% else %}
+        {% call appFieldset({ id: control.id, legend: labelOf(control), hint: control.hint, error: control.error }) %}
+          {% for item in control.items %}
+            {% if control.type == 'texts' %}
+              {{ appTextInput({ id: item.id, name: item.name, label: control.label + ' ' + loop.index, value: item.value, error: item.error }) }}
+            {% elif control.type == 'stats' %}
+              {% call appFieldset({ id: item.figure.id + '-group', legend: 'Figure ' + loop.index, small: true }) %}
+                {{ appTextInput({ id: item.figure.id, name: item.figure.name, label: 'The figure', value: item.figure.value, error: item.figure.error, width: 10 }) }}
+                {{ appTextInput({ id: item.label.id, name: item.label.name, label: 'What it measures', value: item.label.value, error: item.label.error }) }}
+              {% endcall %}
+            {% elif control.type == 'quotes' %}
+              {% call appFieldset({ id: item.text.id + '-group', legend: 'Quote ' + loop.index, small: true }) %}
+                {{ appCharacterCount({ id: item.text.id, name: item.text.name, label: 'What was said', value: item.text.value, error: item.text.error, maxLength: control.limits.text, rows: 3 }) }}
+                {{ appTextInput({ id: item.role.id, name: item.role.name, label: 'Who said it: their role, not their name', value: item.role.value, error: item.role.error, width: 30 }) }}
+              {% endcall %}
+            {% elif control.type == 'findings' %}
+              {% set finding = item %}
+              {% set findingNumber = loop.index %}
+              {% call appFieldset({ id: finding.title.id + '-group', legend: 'Finding ' + findingNumber, small: true }) %}
+                {{ appTextInput({ id: finding.title.id, name: finding.title.name, label: 'Its title', value: finding.title.value, error: finding.title.error }) }}
+                <div id="{{ finding.id }}">
+                  {% if finding.error %}
+                    <p class="app-error-message"><span class="visually-hidden">Error:</span> {{ finding.error }}</p>
+                  {% endif %}
+                  {% for entry in finding.items %}
+                    {% call appFieldset({ id: entry.text.id + '-group', legend: 'Finding ' + findingNumber + ', item ' + loop.index, small: true }) %}
+                      {{ appTextInput({ id: entry.figure.id, name: entry.figure.name, label: 'The figure, if it has one', value: entry.figure.value, error: entry.figure.error, width: 10 }) }}
+                      {{ appCharacterCount({ id: entry.text.id, name: entry.text.name, label: 'What was found', value: entry.text.value, error: entry.text.error, maxLength: control.limits.text, rows: 3 }) }}
+                      {{ appTextInput({ id: entry.source.id, name: entry.source.name, label: 'Where it comes from', value: entry.source.value, error: entry.source.error }) }}
+                    {% endcall %}
+                  {% endfor %}
+                </div>
+              {% endcall %}
+            {% endif %}
+          {% endfor %}
+        {% endcall %}
+      {% endif %}
+    {% endfor %}
+
+    <div class="app-button-group">
+      {{ appButton({ text: 'Save and continue', name: 'next', value: 'continue' }) }}
+      {{ appButton({ text: 'Save and come back later', name: 'next', value: 'later', variant: 'secondary' }) }}
+    </div>
+  </form>
+
+  <p><a href="/cards/{{ card.id }}">Back to the card</a></p>
+{% endblock %}
