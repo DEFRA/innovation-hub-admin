@@ -1,0 +1,26 @@
+// The formatting buttons above a prose field. The markdown-toolbar script adds them, so they have
+// no template of their own: smaller pills in the shape of the site's buttons, joined to the top of
+// the text area.
+.app-markdown-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+
+.app-markdown-toolbar__button {
+  // 24 pixels high at least, for WCAG 2.5.8
+  min-height: 2rem;
+  padding: 0.2rem 0.9rem;
+  background: var(--offwhite);
+  color: var(--foreground);
+  border: 1.5px solid var(--foreground);
+  border-radius: 999px;
+  font: 600 0.8rem/1.2 var(--font-mono);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.app-markdown-toolbar__button:hover {
+  background: var(--yellow);
+}

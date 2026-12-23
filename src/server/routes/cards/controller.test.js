@@ -245,13 +245,16 @@ describe('#cards routes', () => {
       expect(page.$('#value-stats-0-figure')).toHaveLength(1)
     })
 
-    test('gives prose a character count, and says how to format it', async () => {
+    test('gives prose a character count and formatting buttons, and says how to format it', async () => {
       const page = await author().open(`/cards/${id}/problem`)
 
       expect(
         page.$('[data-module="character-count"]').attr('data-maxlength')
       ).toBe('2000')
       expect(page.$('#problem-hint').text()).toMatch(/^Write in paragraphs/)
+      expect(
+        page.$('[data-module="markdown-toolbar"]').attr('data-lists')
+      ).toBe('false')
     })
 
     test.each([

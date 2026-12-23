@@ -35,7 +35,10 @@
       {% if control.type == 'text' %}
         {{ appTextInput({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error }) }}
       {% elif control.type == 'prose' %}
-        {{ appCharacterCount({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error, maxLength: control.limit, rows: 8 }) }}
+        {# The formatting buttons are added by the markdown-toolbar script; without it the hint explains the marks #}
+        <div data-module="markdown-toolbar" data-label="{{ control.label }}" data-lists="{{ 'false' if control.paragraphsOnly else 'true' }}">
+          {{ appCharacterCount({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error, maxLength: control.limit, rows: 8 }) }}
+        </div>
       {% else %}
         {% call appFieldset({ id: control.id, legend: labelOf(control), hint: control.hint, error: control.error }) %}
           {% for item in control.items %}
