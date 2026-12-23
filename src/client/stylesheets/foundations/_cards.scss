@@ -1,0 +1,9 @@
+// A card: a raised panel on the page.
+// From the frontend's site/_skip-link-and-pages.scss (.workshop-row), without its grid.
+.app-card {
+  padding: var(--space-lg);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--offwhite);
+  box-shadow: var(--shadow-card);
+}

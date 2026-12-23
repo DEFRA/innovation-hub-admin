@@ -15,12 +15,12 @@
 
   <form method="post" action="/sessions/search" novalidate>
     <input type="hidden" name="crumb" value="{{ crumb }}">
-    <label for="email">Email address</label>
+    <label class="app-label" for="email">Email address</label>
     {% if emailError %}
       <p id="email-error" data-testid="email-error">{{ emailError }}</p>
     {% endif %}
-    <input id="email" name="email" type="email" autocomplete="off" spellcheck="false" value="{{ email }}"{% if emailError %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
-    <button type="submit">Find</button>
+    <input class="app-input" id="email" name="email" type="email" autocomplete="off" spellcheck="false" value="{{ email }}"{% if emailError %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
+    <button class="text-button" type="submit">Find</button>
   </form>
 
   {% if people %}
@@ -34,7 +34,7 @@
               <input type="hidden" name="crumb" value="{{ crumb }}">
               <input type="hidden" name="oid" value="{{ person.oid }}">
               <input type="hidden" name="email" value="{{ person.email }}">
-              <button type="submit">End {{ person.name }}’s sessions</button>
+              <button class="text-button" type="submit">End {{ person.name }}’s sessions</button>
             </form>
           </li>
         {% endfor %}

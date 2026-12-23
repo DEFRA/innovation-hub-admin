@@ -1,5 +1,6 @@
-// The site's own stylesheet: the only one it loads
+// The service's own stylesheet: the only one it loads
 @use 'fonts';
-@use 'core';
+// The reader's site's look, then the admin's components in it
+@use 'foundations';
 @use 'components';
 @use 'partials';

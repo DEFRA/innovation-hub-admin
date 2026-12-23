@@ -1,0 +1,44 @@
+// The site header, its wordmark and its links.
+// From the frontend's site/_skip-link-and-pages.scss (.site-header, .wordmark, .site-header nav).
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) clamp(1rem, 4vw, 3rem);
+  background: rgb(247, 241, 230, 0.88);
+  border-bottom: 1.5px solid rgb(23, 21, 19, 0.16);
+  backdrop-filter: blur(14px);
+}
+
+.wordmark {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  border-bottom: 2px solid transparent; // underline only on hover/focus
+}
+
+.wordmark:hover,
+.wordmark:focus-visible {
+  border-bottom-color: var(--foreground);
+}
+
+.site-header nav {
+  display: flex;
+  gap: clamp(0.85rem, 3vw, 2rem);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.site-header nav a {
+  border-bottom: 1.5px solid transparent;
+}
+
+.site-header nav a:hover {
+  border-color: currentcolor;
+}

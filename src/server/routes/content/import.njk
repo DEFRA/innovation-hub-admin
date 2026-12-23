@@ -13,10 +13,10 @@
   </ol>
 
   <form method="post" action="{{ uploadUrl }}" enctype="multipart/form-data" data-testid="upload-form">
-    <label for="file">Content package</label>
+    <label class="app-label" for="file">Content package</label>
     <p id="file-hint">A zip file, up to {{ maxSize }}</p>
     <input id="file" name="file" type="file" accept=".zip,application/zip" aria-describedby="file-hint" required>
-    <button type="submit">Upload</button>
+    <button class="text-button" type="submit">Upload</button>
   </form>
 
   <p><a href="/content">Back to content</a></p>

@@ -21,7 +21,7 @@
     <p>The file is clean. Starting the import checks the package, then loads it. Nothing changes for people unless it all loads.</p>
     <form method="post" action="/content/imports/{{ found.id }}/start" data-testid="start-form">
       <input type="hidden" name="crumb" value="{{ crumb }}">
-      <button type="submit">Start import</button>
+      <button class="text-button" type="submit">Start import</button>
     </form>
   {% elif found.status == 'checking' %}
     <p>The package is being checked.</p>

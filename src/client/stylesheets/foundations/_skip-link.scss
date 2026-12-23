@@ -1,0 +1,31 @@
+// Hidden until focused, then pinned top-left above the sticky header (WCAG 2.4.1).
+// From the frontend's site/_skip-link-and-pages.scss.
+.skip-link {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  z-index: 1000;
+  padding: var(--space-sm) var(--space-md);
+  color: var(--offwhite);
+  background: var(--foreground);
+  border-radius: var(--radius-card);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transform: translateY(calc(-100% - 2rem));
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skip-link {
+    transition: transform 150ms ease;
+  }
+}

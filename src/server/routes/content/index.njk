@@ -31,7 +31,7 @@
             <form method="post" action="/content/active" data-testid="make-active-form">
               <input type="hidden" name="crumb" value="{{ crumb }}">
               <input type="hidden" name="versionId" value="{{ version.id }}">
-              <button type="submit" aria-describedby="version-{{ loop.index }}">Make active</button>
+              <button class="text-button" type="submit" aria-describedby="version-{{ loop.index }}">Make active</button>
             </form>
           {% endif %}
         </li>

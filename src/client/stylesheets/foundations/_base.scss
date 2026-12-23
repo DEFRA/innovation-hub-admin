@@ -1,0 +1,118 @@
+// The site's base: the page, its type, links, focus and selection.
+// From the frontend's site/_foundations.scss (box-sizing, html, body) and
+// site/_skip-link-and-pages.scss (a, button, input, :focus-visible, ::selection,
+// .visually-hidden, main:focus), with the admin's own additions marked.
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+
+  // Keep focused and anchored content clear of the sticky site header (WCAG 2.4.11).
+  scroll-padding-top: 6.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background:
+    linear-gradient(rgb(23, 21, 19, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(23, 21, 19, 0.028) 1px, transparent 1px),
+    var(--background);
+  background-size: 38px 38px;
+  color: var(--foreground);
+  font-family: var(--font-body);
+  letter-spacing: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: var(--yellow);
+  color: var(--foreground);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+// main takes focus from the skip link; it is a landing point, not a control.
+main:focus {
+  outline: none;
+}
+
+// The admin's own: the page's body, laid out as the site's workshop page
+// (site/_skip-link-and-pages.scss, .workshop-shell), at a measure that suits forms.
+.app-main {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-xl) clamp(1rem, 4vw, 3rem);
+}
+
+.app-main p,
+.app-main li {
+  line-height: 1.5;
+}
+
+.app-main h2 {
+  margin: var(--space-xl) 0 var(--space-sm);
+  font: 700 clamp(1.6rem, 3vw, 2.2rem) / 1.05 var(--font-display);
+}
+
+// Links in the page's text are underlined, as the site's footer links are
+// (site/_skip-link-and-pages.scss, .site-footer a), so they stand out without colour (WCAG 1.4.1).
+.app-main a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.app-main a:hover {
+  text-decoration-thickness: 2px;
+}
+
+code {
+  font-family: var(--font-mono);
+}
+
+// A long word in a heading wraps instead of pushing the page sideways.
+// From the frontend's site/_reflow.scss.
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: break-word;
+}

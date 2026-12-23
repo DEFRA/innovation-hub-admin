@@ -29,6 +29,8 @@ export function context(request) {
     // The name people see; the logs keep the service's ID
     serviceName: config.get('serviceDisplayName'),
     serviceUrl: '/',
+    // Whether to offer sign-out in the header: open pages have no session
+    isSignedIn: request?.auth?.isAuthenticated ?? false,
     getAssetPath(asset) {
       if (!config.get('isProduction')) {
         return `${assetPath}/${asset}`

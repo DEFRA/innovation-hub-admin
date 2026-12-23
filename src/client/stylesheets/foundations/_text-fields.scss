@@ -1,0 +1,30 @@
+// Labels, text inputs and text areas, as the site's workshop page has them.
+// From the frontend's site/_skip-link-and-pages.scss (.workshop-settings label,
+// .workshop-shell input, .workshop-shell textarea).
+.app-label {
+  display: block;
+  margin-bottom: var(--space-sm);
+  font: 500 0.875rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+}
+
+.app-input,
+.app-textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  // The admin's own: space before what follows, such as the form's button
+  margin-bottom: var(--space-md);
+  background: var(--offwhite);
+  color: var(--foreground);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: var(--space-sm);
+  font: 400 1rem/1.5 var(--font-body);
+  text-transform: none;
+}
+
+.app-textarea {
+  resize: vertical;
+  min-height: 10rem;
+}
