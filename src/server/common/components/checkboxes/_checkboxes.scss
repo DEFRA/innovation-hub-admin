@@ -1,0 +1,41 @@
+// Any number of choices from a list, as the GOV.UK Design System's checkboxes, in the site's type.
+// The browser's own checkbox, drawn larger and in the site's ink, so it keeps the browser's focus
+// and forced-colours behaviour, as the radios do.
+.app-checkboxes {
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  border: 0;
+}
+
+.app-checkboxes__legend {
+  margin-bottom: var(--space-sm);
+  padding: 0;
+  font: 600 1.125rem/1.35 var(--font-body);
+}
+
+.app-checkboxes__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-sm);
+  align-items: start;
+  margin-bottom: var(--space-sm);
+}
+
+// 24 by 24 pixels at least, for WCAG 2.5.8
+.app-checkboxes__input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--foreground);
+}
+
+.app-checkboxes__label {
+  padding-top: 0.1rem;
+  font: 400 1rem/1.4 var(--font-body);
+  cursor: pointer;
+}
+
+.app-checkboxes__hint {
+  grid-column: 2;
+  margin-bottom: 0;
+}
