@@ -1,0 +1,39 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "radios/macro.njk" import appRadios %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if organisation %}
+    {{ appHeading({ text: 'Your organisation' }) }}
+    <p data-testid="your-organisation">You write cards for {{ organisation.name }}.</p>
+    <p>If this is wrong, ask an admin to change it.</p>
+  {% elif organisations.length %}
+    {% if error %}
+      {{ appErrorSummary({ errors: [{ text: error, href: '#organisation' }] }) }}
+    {% endif %}
+    <form method="post" novalidate>
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      {% set items = [] %}
+      {% for choice in organisations %}
+        {% set items = (items.push({ value: choice.id, text: choice.name }), items) %}
+      {% endfor %}
+      {{ appRadios({
+        idPrefix: 'organisation',
+        name: 'organisationId',
+        legend: 'Choose your organisation',
+        legendIsPageHeading: true,
+        hint: 'The organisation you write cards for. Editors see it on each card. You choose it once: after that, an admin can change it. If yours is not listed, ask an admin to add it.',
+        error: error,
+        value: value,
+        items: items
+      }) }}
+      {{ appButton({ text: 'Continue' }) }}
+    </form>
+  {% else %}
+    {{ appHeading({ text: 'Choose your organisation' }) }}
+    <p data-testid="no-organisations">There are no organisations to choose from yet. Ask an admin to add yours.</p>
+  {% endif %}
+
+  <p><a href="/">Back to admin home</a></p>
+{% endblock %}

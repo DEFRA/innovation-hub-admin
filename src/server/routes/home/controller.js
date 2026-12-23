@@ -9,7 +9,10 @@ export const homeController = {
 
     return h.view('home/index', {
       name,
-      isAdmin: personRoles.includes(roles.admin)
+      isAdmin: personRoles.includes(roles.admin),
+      writesCards: [roles.author, roles.editor].some((role) =>
+        personRoles.includes(role)
+      )
     })
   }
 }
