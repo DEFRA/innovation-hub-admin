@@ -1,0 +1,46 @@
+// The sections of a piece of work, as the GOV.UK Design System's task list
+.app-task-list {
+  margin: 0 0 var(--space-xl);
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid rgb(23, 21, 19, 0.16);
+}
+
+.app-task-list__item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) 0;
+  border-bottom: 1.5px solid rgb(23, 21, 19, 0.16);
+}
+
+.app-task-list__item--with-link:hover {
+  background: rgb(255, 253, 247, 0.7);
+}
+
+.app-task-list__name-and-hint {
+  flex: 1 1 20rem;
+  font-weight: 600;
+}
+
+// The whole row follows the link, as the Design System's task list does
+.app-task-list__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.app-task-list__hint {
+  margin-top: var(--space-xs);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.app-task-list__status {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+}

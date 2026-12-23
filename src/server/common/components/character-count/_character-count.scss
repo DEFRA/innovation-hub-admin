@@ -1,0 +1,17 @@
+// The count under a text area with a limit, as the GOV.UK Design System's character count
+.app-character-count .app-field {
+  margin-bottom: var(--space-xs);
+}
+
+.app-character-count {
+  margin-bottom: var(--space-xl);
+}
+
+.app-character-count__message {
+  margin: 0;
+}
+
+.app-character-count__status--error {
+  color: var(--error);
+  font-weight: 700;
+}

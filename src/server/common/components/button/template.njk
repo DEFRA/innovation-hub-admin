@@ -1,0 +1,18 @@
+{#
+  A button, or a link that looks like one, as the GOV.UK Design System's button, in the shape of
+  the site's pill buttons. Put several in a div with class app-button-group.
+
+  params.text     what it does
+  params.href     a link to follow instead of a form to send
+  params.variant  secondary or warning; the page's main action if not given
+  params.type     submit (the default) or button
+  params.name     the name sent with the form, for a form with more than one action
+  params.value    the value sent with it
+  params.describedBy  ids of text that says what it acts on
+#}
+{% set classes = 'app-button' + ((' app-button--' + params.variant) if params.variant else '') %}
+{% if params.href %}
+  <a class="{{ classes }}" href="{{ params.href }}"{% if params.describedBy %} aria-describedby="{{ params.describedBy }}"{% endif %}>{{ params.text }}</a>
+{% else %}
+  <button class="{{ classes }}" type="{{ params.type or 'submit' }}"{% if params.name %} name="{{ params.name }}"{% endif %}{% if params.value %} value="{{ params.value }}"{% endif %}{% if params.describedBy %} aria-describedby="{{ params.describedBy }}"{% endif %}>{{ params.text }}</button>
+{% endif %}

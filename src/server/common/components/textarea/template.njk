@@ -1,0 +1,14 @@
+{#
+  A labelled text area for a longer answer, as the GOV.UK Design System's textarea.
+
+  params.id, label, labelIsPageHeading, hint, error   as the field component takes them
+  params.name         the text area's name; its id if not given
+  params.value        the answer so far
+  params.rows         its height in lines; 5 if not given
+  params.describedBy  ids of other text that describes it, such as a character count's message
+#}
+{% from "field/macro.njk" import appField %}
+{% set describedBy = ((params.id + '-hint ') if params.hint else '') + ((params.id + '-error ') if params.error else '') + (params.describedBy or '') %}
+{% call appField(params) %}
+  <textarea class="app-textarea{% if params.error %} app-textarea--error{% endif %}" id="{{ params.id }}" name="{{ params.name or params.id }}" rows="{{ params.rows or 5 }}"{% if describedBy | trim %} aria-describedby="{{ describedBy | trim }}"{% endif %}{% if params.error %} aria-invalid="true"{% endif %} spellcheck="true">{{ params.value or '' }}</textarea>
+{% endcall %}

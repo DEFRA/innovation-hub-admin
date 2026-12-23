@@ -1,2 +1,10 @@
-// import custom component styles
+// The admin's components, in the site's look. Each one's styles sit beside its template.
 @use 'heading/heading';
+@use 'field/field';
+@use 'character-count/character-count';
+@use 'error-summary/error-summary';
+@use 'tag/tag';
+@use 'task-list/task-list';
+@use 'summary-list/summary-list';
+@use 'notification-banner/notification-banner';
+@use 'button/button';

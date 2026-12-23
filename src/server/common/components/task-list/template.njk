@@ -1,0 +1,28 @@
+{#
+  The sections of a piece of work, each with its status, as the GOV.UK Design System's task list.
+
+  params.idPrefix  prefixes each item's ids
+  params.items     each { title, href, hint, status: { text, tag } }: a section, its page, a hint,
+                   and its status as plain text or, with tag (a tag's params), as a tag
+#}
+{% from "tag/macro.njk" import appTag %}
+<ul class="app-task-list" data-testid="task-list">
+  {% for item in params.items %}
+    {% set id = params.idPrefix + '-' + loop.index %}
+    <li class="app-task-list__item{% if item.href %} app-task-list__item--with-link{% endif %}">
+      <div class="app-task-list__name-and-hint">
+        {% if item.href %}
+          <a class="app-task-list__link" href="{{ item.href }}" aria-describedby="{% if item.hint %}{{ id }}-hint {% endif %}{{ id }}-status">{{ item.title }}</a>
+        {% else %}
+          <div>{{ item.title }}</div>
+        {% endif %}
+        {% if item.hint %}
+          <div class="app-task-list__hint" id="{{ id }}-hint">{{ item.hint }}</div>
+        {% endif %}
+      </div>
+      <div class="app-task-list__status" id="{{ id }}-status">
+        {% if item.status.tag %}{{ appTag(item.status.tag) }}{% else %}{{ item.status.text }}{% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,23 @@
+{#
+  A form field's label, hint and error message, around its control, as the GOV.UK Design System
+  lays out a form group. The control is the caller's block; it names the hint and error in its
+  aria-describedby, as describedBy below gives them.
+
+  params.id                  the control's id; the hint and error take it with -hint and -error
+  params.label               the label's text
+  params.labelIsPageHeading  the label is the page's h1, for a page that asks one question
+  params.hint                text that helps people answer, if any
+  params.error               what is wrong with the answer, if anything
+#}
+<div class="app-field{% if params.error %} app-field--error{% endif %}">
+  {% if params.labelIsPageHeading %}<h1 class="app-field__heading">{% endif %}
+  <label class="app-field__label{% if params.labelIsPageHeading %} app-field__label--heading{% endif %}" for="{{ params.id }}">{{ params.label }}</label>
+  {% if params.labelIsPageHeading %}</h1>{% endif %}
+  {% if params.hint %}
+    <div class="app-hint" id="{{ params.id }}-hint">{{ params.hint }}</div>
+  {% endif %}
+  {% if params.error %}
+    <p class="app-error-message" id="{{ params.id }}-error"><span class="visually-hidden">Error:</span> {{ params.error }}</p>
+  {% endif %}
+  {{ fieldContent | safe }}
+</div>

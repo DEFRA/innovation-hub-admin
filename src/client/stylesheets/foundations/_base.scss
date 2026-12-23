@@ -83,24 +83,25 @@ main:focus {
   padding: var(--space-xl) clamp(1rem, 4vw, 3rem);
 }
 
-.app-main p,
-.app-main li {
+// The page's own elements, under :where() so a component's classes win over them
+:where(.app-main) p,
+:where(.app-main) li {
   line-height: 1.5;
 }
 
-.app-main h2 {
+:where(.app-main) h2 {
   margin: var(--space-xl) 0 var(--space-sm);
   font: 700 clamp(1.6rem, 3vw, 2.2rem) / 1.05 var(--font-display);
 }
 
 // Links in the page's text are underlined, as the site's footer links are
 // (site/_skip-link-and-pages.scss, .site-footer a), so they stand out without colour (WCAG 1.4.1).
-.app-main a {
+:where(.app-main) a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-.app-main a:hover {
+:where(.app-main) a:hover {
   text-decoration-thickness: 2px;
 }
 

@@ -1,0 +1,17 @@
+{#
+  A labelled one-line text input, as the GOV.UK Design System's text input.
+
+  params.id, label, labelIsPageHeading, hint, error   as the field component takes them
+  params.name          the input's name; its id if not given
+  params.value         the answer so far
+  params.type          text (the default), email or url
+  params.autocomplete  the autocomplete value, if any
+  params.spellcheck    true or false, if the browser should or should not check spelling
+  params.width         a narrower input for a short answer: 10, 20 or 30 characters wide
+  params.describedBy   ids of other text that describes the input
+#}
+{% from "field/macro.njk" import appField %}
+{% set describedBy = ((params.id + '-hint ') if params.hint else '') + ((params.id + '-error ') if params.error else '') + (params.describedBy or '') %}
+{% call appField(params) %}
+  <input class="app-input{% if params.error %} app-input--error{% endif %}{% if params.width %} app-input--width-{{ params.width }}{% endif %}" id="{{ params.id }}" name="{{ params.name or params.id }}" type="{{ params.type or 'text' }}"{% if params.value is not none and params.value is defined %} value="{{ params.value }}"{% endif %}{% if describedBy | trim %} aria-describedby="{{ describedBy | trim }}"{% endif %}{% if params.error %} aria-invalid="true"{% endif %}{% if params.autocomplete %} autocomplete="{{ params.autocomplete }}"{% endif %}{% if params.spellcheck is defined %} spellcheck="{{ 'true' if params.spellcheck else 'false' }}"{% endif %}>
+{% endcall %}

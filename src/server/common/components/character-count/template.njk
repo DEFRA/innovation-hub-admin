@@ -1,0 +1,23 @@
+{#
+  A text area with a limit, as the GOV.UK Design System's character count. Without JavaScript the
+  limit is stated in plain text under it; the character-count script then counts as people type.
+  The server checks the limit either way.
+
+  params.maxLength   the most characters the answer may have
+  The rest as the textarea component takes them.
+#}
+{% from "textarea/macro.njk" import appTextarea %}
+<div class="app-character-count" data-module="character-count" data-maxlength="{{ params.maxLength }}">
+  {{ appTextarea({
+    id: params.id,
+    name: params.name,
+    label: params.label,
+    labelIsPageHeading: params.labelIsPageHeading,
+    hint: params.hint,
+    error: params.error,
+    value: params.value,
+    rows: params.rows,
+    describedBy: (params.id + '-info ' + (params.describedBy or '')) | trim
+  }) }}
+  <div class="app-hint app-character-count__message" id="{{ params.id }}-info">You can enter up to {{ params.maxLength }} characters</div>
+</div>

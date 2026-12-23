@@ -1,0 +1,7 @@
+{#
+  A short status, as the GOV.UK Design System's tag, in one of the site's colours.
+
+  params.text    the status
+  params.colour  yellow, green, cyan, blue, coral, pink, lavender or orange; dark if not given
+#}
+<strong class="app-tag{% if params.colour %} app-tag--{{ params.colour }}{% endif %}">{{ params.text }}</strong>

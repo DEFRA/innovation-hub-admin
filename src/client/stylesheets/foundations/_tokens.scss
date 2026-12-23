@@ -28,4 +28,8 @@
   --font-display: 'Bricolage Grotesque', 'Arial Black', system-ui, sans-serif;
   --font-body: 'Inter', arial, helvetica, sans-serif;
   --font-mono: 'IBM Plex Mono', 'SFMono-Regular', consolas, monospace;
+
+  // The admin's own: the colour of what is wrong with an answer. The site has no errors to show;
+  // this red reads at 5.8:1 on the page and 6.4:1 on a card (WCAG 2.2 AA).
+  --error: #b3261e;
 }

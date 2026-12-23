@@ -1,0 +1,33 @@
+// The list of what is wrong, as the GOV.UK Design System's error summary, as a site card
+.app-error-summary {
+  margin-bottom: var(--space-xl);
+  padding: var(--space-lg);
+  border: 4px solid var(--error);
+  border-radius: var(--radius-card);
+  background: var(--offwhite);
+}
+
+.app-error-summary:focus {
+  outline: 3px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+.app-error-summary__title {
+  margin: 0 0 var(--space-md);
+  font: 700 1.5rem/1.2 var(--font-display);
+}
+
+.app-error-summary__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-error-summary__list li + li {
+  margin-top: var(--space-xs);
+}
+
+.app-error-summary__list a {
+  color: var(--error);
+  font-weight: 700;
+}

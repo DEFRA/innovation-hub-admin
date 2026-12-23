@@ -1,0 +1,53 @@
+// Buttons, as the GOV.UK Design System's, in the shape of the site's pill buttons
+// (the frontend's site/_skip-link-and-pages.scss, .text-button), larger for a form's actions.
+.app-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-lg);
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--offwhite);
+  font: 600 0.875rem/1.2 var(--font-mono);
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.app-button:hover {
+  background: var(--offwhite);
+  color: var(--foreground);
+}
+
+.app-button--secondary {
+  background: transparent;
+  color: var(--foreground);
+}
+
+.app-button--secondary:hover {
+  background: var(--foreground);
+  color: var(--offwhite);
+}
+
+.app-button--warning {
+  border-color: var(--error);
+  background: var(--offwhite);
+  color: var(--error);
+}
+
+.app-button--warning:hover {
+  background: var(--error);
+  color: var(--offwhite);
+}
+
+// Buttons and links side by side, as the Design System's button group
+.app-button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  align-items: center;
+  margin: var(--space-lg) 0 var(--space-xl);
+}

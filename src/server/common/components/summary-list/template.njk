@@ -1,0 +1,22 @@
+{#
+  Answers as keys and values, each with a way to change it, as the GOV.UK Design System's summary
+  list.
+
+  params.rows  each { key, value, html, actions }: the question, the answer as text (or html the
+               page has built and escaped), and each action { href, text, visuallyHiddenText }
+#}
+<dl class="app-summary-list" data-testid="summary-list">
+  {% for row in params.rows %}
+    <div class="app-summary-list__row">
+      <dt class="app-summary-list__key">{{ row.key }}</dt>
+      <dd class="app-summary-list__value">{% if row.html %}{{ row.html | safe }}{% else %}{{ row.value }}{% endif %}</dd>
+      {% if row.actions and row.actions.length %}
+        <dd class="app-summary-list__actions">
+          {% for action in row.actions %}
+            <a href="{{ action.href }}">{{ action.text }}{% if action.visuallyHiddenText %}<span class="visually-hidden"> {{ action.visuallyHiddenText }}</span>{% endif %}</a>
+          {% endfor %}
+        </dd>
+      {% endif %}
+    </div>
+  {% endfor %}
+</dl>

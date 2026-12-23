@@ -192,9 +192,10 @@ describe('#sessions routes', () => {
     expect($('title').text()).toMatch(/^Error: /)
     expect($('#email').attr('aria-invalid')).toBe('true')
     expect($('#email').attr('aria-describedby')).toBe('email-error')
-    expect($('#email-error').text()).toBe(
-      'Enter an email address, like name@example.com'
+    expect($('#email-error').text().trim()).toBe(
+      'Error: Enter an email address, like name@example.com'
     )
+    expect($('[data-testid="error-summary"] a').attr('href')).toBe('#email')
     expect(backend.post).not.toHaveBeenCalled()
   })
 

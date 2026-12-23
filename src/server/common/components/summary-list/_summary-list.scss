@@ -1,0 +1,49 @@
+// Answers as keys and values, as the GOV.UK Design System's summary list
+.app-summary-list {
+  margin: 0 0 var(--space-xl);
+}
+
+.app-summary-list__row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) 2fr auto;
+  gap: var(--space-sm) var(--space-lg);
+  padding: var(--space-md) 0;
+  border-bottom: 1.5px solid rgb(23, 21, 19, 0.16);
+}
+
+.app-summary-list__key {
+  font-weight: 600;
+}
+
+.app-summary-list__value,
+.app-summary-list__actions {
+  margin: 0;
+}
+
+.app-summary-list__value {
+  overflow-wrap: anywhere;
+}
+
+.app-summary-list__value > :first-child {
+  margin-top: 0;
+}
+
+.app-summary-list__value > :last-child {
+  margin-bottom: 0;
+}
+
+.app-summary-list__actions {
+  display: flex;
+  gap: var(--space-md);
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .app-summary-list__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-summary-list__actions {
+    text-align: left;
+  }
+}
