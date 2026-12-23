@@ -495,6 +495,81 @@ export const approveController = {
   }
 }
 
+// --- Hide and show -------------------------------------------------------------------------
+
+function showVisibility(h, card, hiding, { stale } = {}) {
+  const errorList = stale
+    ? [{ text: staleMessage, href: reviewUrl(card.id) }]
+    : []
+  const action = hiding ? 'Hide' : 'Show'
+  return h
+    .view('review/visibility', {
+      pageTitle: `${stale ? 'Error: ' : ''}${action} ${titleOf(card)}`,
+      card,
+      cardTitle: titleOf(card),
+      hiding,
+      errorList
+    })
+    .code(stale ? 409 : 200)
+}
+
+/**
+ * Hiding a published card from readers, or showing a hidden one again (FR-032), each after a
+ * confirmation page. Either publishes a new version of the pack at once.
+ */
+const visibility = (hiding) => {
+  const action = hiding ? 'hide' : 'show'
+  return {
+    form: {
+      options: idParams(),
+      async handler(request, h) {
+        return showVisibility(h, await loadCard(request), hiding)
+      }
+    },
+    send: {
+      options: idParams(),
+      async handler(request, h) {
+        const card = await loadCard(request)
+        const { statusCode, payload } = await getBackendClient().post(
+          `/playcards/${card.id}/${action}`,
+          { revision: Number(request.payload?.revision) },
+          token(request)
+        )
+
+        if (statusCode === 200) {
+          request.yar.flash(
+            noticeKey,
+            hiding
+              ? `${titleOf(payload)} is hidden: readers no longer see it`
+              : `${titleOf(payload)} is shown to readers again`
+          )
+          return h.redirect(reviewUrl(card.id))
+        }
+        if (statusCode === 409 && payload?.stale) {
+          return showVisibility(h, card, hiding, { stale: true })
+        }
+        if (statusCode === 409 || statusCode === 400) {
+          return showCard(request, h, card, {
+            problems: payload?.problems ?? [
+              { field: 'card', message: payload?.message }
+            ]
+          })
+        }
+        throw Boom.badGateway(
+          `The backend did not ${action} the card: ${statusCode}`
+        )
+      }
+    }
+  }
+}
+
+const hiding = visibility(true)
+const showing = visibility(false)
+export const hideFormController = hiding.form
+export const hideController = hiding.send
+export const showFormController = showing.form
+export const showController = showing.send
+
 // --- Drawings --------------------------------------------------------------------------------
 
 /**

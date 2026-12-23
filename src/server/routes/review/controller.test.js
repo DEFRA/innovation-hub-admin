@@ -586,6 +586,114 @@ describe('#review routes', () => {
     })
   })
 
+  describe('hide and show', () => {
+    const published = (changes = {}) =>
+      sentCard({
+        status: 'published',
+        number: 16,
+        path: '/experiment/16-a-made-up-card-to-review',
+        placement: { area: 'made-up-wild' },
+        illustration: 'media/images/made-up.svg',
+        ...changes
+      })
+
+    test('a published card offers to hide it; hiding it, after confirming, says so on the card', async () => {
+      answers[`GET /playcards/${id}`].payload = published()
+      answers[`POST /playcards/${id}/hide`] = {
+        statusCode: 200,
+        payload: published({ hidden: true })
+      }
+      const browser = editor()
+
+      const card = await browser.open(`/review/${id}`)
+      expect(card.$(`a[href="/review/${id}/hide"]`).text().trim()).toBe(
+        'Hide the card'
+      )
+      const confirm = await browser.open(`/review/${id}/hide`)
+      expect(confirm.$('h1').text()).toContain(
+        'Hide A made-up card to review from readers?'
+      )
+      const sent = await browser.send(
+        confirm,
+        '[data-testid="visibility-form"]'
+      )
+
+      expect(sent.response.headers.location).toBe(`/review/${id}`)
+      expect(backend.post).toHaveBeenCalledWith(
+        `/playcards/${id}/hide`,
+        { revision: 4 },
+        { userToken: 'made-up-access-token' }
+      )
+      answers[`GET /playcards/${id}`].payload = published({ hidden: true })
+      const after = await browser.open(`/review/${id}`)
+      expect(after.$('[data-testid="notification-banner"]').text()).toContain(
+        'is hidden: readers no longer see it'
+      )
+      expect(after.$('[data-testid="card-hidden"]').length).toBe(1)
+      expect(after.$(`a[href="/review/${id}/show"]`).length).toBe(1)
+    })
+
+    test('shows a hidden card again, after confirming', async () => {
+      answers[`GET /playcards/${id}`].payload = published({ hidden: true })
+      answers[`POST /playcards/${id}/show`] = {
+        statusCode: 200,
+        payload: published()
+      }
+      const browser = editor()
+
+      const sent = await browser.send(
+        await browser.open(`/review/${id}/show`),
+        '[data-testid="visibility-form"]'
+      )
+
+      expect(sent.response.headers.location).toBe(`/review/${id}`)
+      expect(backend.post).toHaveBeenCalledWith(
+        `/playcards/${id}/show`,
+        { revision: 4 },
+        { userToken: 'made-up-access-token' }
+      )
+    })
+
+    test('offers neither for a card not yet published', async () => {
+      const page = await editor().open(`/review/${id}`)
+
+      expect(page.$(`a[href="/review/${id}/hide"]`).length).toBe(0)
+      expect(page.$(`a[href="/review/${id}/show"]`).length).toBe(0)
+    })
+
+    test('says so when someone else changed the card first, and the backend’s refusal on the card', async () => {
+      answers[`GET /playcards/${id}`].payload = published()
+      answers[`POST /playcards/${id}/hide`] = {
+        statusCode: 409,
+        payload: { message: 'Stale', stale: true }
+      }
+      const browser = editor()
+      const confirm = await browser.open(`/review/${id}/hide`)
+
+      const stale = await browser.send(
+        confirm,
+        '[data-testid="visibility-form"]'
+      )
+      expect(stale.statusCode).toBe(409)
+      expect(stale.$('[data-testid="error-summary"]').text()).toContain(
+        'Someone else changed this card'
+      )
+
+      answers[`POST /playcards/${id}/hide`] = {
+        statusCode: 409,
+        payload: { message: 'This card is already hidden' }
+      }
+      const refused = await browser.send(
+        confirm,
+        '[data-testid="visibility-form"]'
+      )
+      expect(refused.statusCode).toBe(400)
+      expect(refused.$('[data-testid="error-summary"]').text()).toContain(
+        'This card is already hidden'
+      )
+    })
+  })
+
   describe('drawings', () => {
     test('sends a drawing from the backend, under a policy that runs nothing', async () => {
       answers[`GET /playcards/illustrations/${drawingName}`] = {

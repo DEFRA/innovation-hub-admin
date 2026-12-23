@@ -1,0 +1,31 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "button/macro.njk" import appButton %}
+
+{#
+  The confirmation before hiding a published card from readers, or showing a hidden one again
+  (FR-032). Each publishes a new version of the pack at once.
+#}
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {% if hiding %}
+    {{ appHeading({ text: 'Hide ' + cardTitle + ' from readers?', caption: 'Review' }) }}
+    <p>Readers will no longer see its page, and the pack will no longer list it in its area or with the people who inspired it. Its address will show “Page not found”.</p>
+    <p>Cards that connect to it will still name it, without a link. You can show it again at any time: it comes back at the same address, in the same place.</p>
+  {% else %}
+    {{ appHeading({ text: 'Show ' + cardTitle + ' to readers again?', caption: 'Review' }) }}
+    <p>Readers will see its page again, at the same address, and the pack will list it in its area and with the people who inspired it.</p>
+  {% endif %}
+
+  <form method="post" data-testid="visibility-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ card.revision }}">
+    <div class="app-button-group">
+      {{ appButton({ text: 'Hide the card' if hiding else 'Show the card', variant: 'warning' if hiding else undefined }) }}
+      <a href="/review/{{ card.id }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
