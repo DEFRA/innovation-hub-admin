@@ -1,10 +1,15 @@
+import { roles } from '#/server/plugins/auth.js'
+
 /**
- * The admin home: who is signed in, and what they can do here.
+ * The admin home: who is signed in, and the tasks their roles allow.
  */
 export const homeController = {
   handler(request, h) {
+    const { name, roles: personRoles } = request.auth.credentials
+
     return h.view('home/index', {
-      name: request.auth.credentials.name
+      name,
+      isAdmin: personRoles.includes(roles.admin)
     })
   }
 }

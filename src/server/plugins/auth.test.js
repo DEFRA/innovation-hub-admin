@@ -29,7 +29,7 @@ const admin = {
   oid: '00000000-0000-4000-8000-000000000002',
   name: 'Test Admin',
   email: 'admin@example.com',
-  roles: [roles.admin, roles.admin]
+  roles: [roles.reader, roles.admin]
 }
 
 describe('#createClientAssertionProvider', () => {
@@ -250,7 +250,11 @@ describe('#auth', () => {
       const response = await get('/test/whoami', cookie)
 
       expect(response.statusCode).toBe(200)
-      expect(response.result.credentials).toEqual(admin)
+      // The roles are the person's scope too, which routes check
+      expect(response.result.credentials).toEqual({
+        ...admin,
+        scope: admin.roles
+      })
     })
 
     test('takes the email from preferred_username when there is no email', async () => {
@@ -274,7 +278,18 @@ describe('#auth', () => {
       expect((await get('/test/whoami', cookie)).statusCode).toBe(200)
     })
 
-    test('treats a admin without the admin role as no session', async () => {
+    test.each([
+      ['an author', roles.author],
+      ['an editor', roles.editor]
+    ])('accepts %s, with their roles as the scope', async (_who, role) => {
+      const { cookie } = await signIn({ claims: { ...admin, roles: [role] } })
+      const response = await get('/test/whoami', cookie)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.result.credentials.scope).toEqual([role])
+    })
+
+    test('treats a reader with no role of this service as no session', async () => {
       const { cookie } = await signIn({
         claims: { ...admin, roles: [roles.reader] }
       })

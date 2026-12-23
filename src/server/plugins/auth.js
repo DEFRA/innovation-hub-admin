@@ -14,7 +14,20 @@ export const signInStateCookie = 'sign-in-state'
 
 export const roles = {
   reader: 'Innovation.Reader',
-  admin: 'Innovation.Admin'
+  admin: 'Innovation.Admin',
+  // Writes playcards, and changes their own
+  author: 'Innovation.Author',
+  // Reviews, places and publishes playcards
+  editor: 'Innovation.Editor'
+}
+
+// The roles that may sign in to this service. Each route states which of them it allows, as a
+// hapi scope: the person's roles are their credentials' scope.
+export const signInRoles = [roles.admin, roles.editor, roles.author]
+
+/** A route's options, allowing only people holding one of `allowed` roles. */
+export function onlyFor(allowed, options = {}) {
+  return { ...options, auth: { access: { scope: allowed } } }
 }
 
 // The yar key holding the signed-in person: data-model.md "Session"
@@ -151,7 +164,13 @@ function sessionScheme(_server, { lifetimeMs, requiredRoles }) {
       const { oid, name, email, roles: sessionRoles, accessToken } = session
 
       return h.authenticated({
-        credentials: { oid, name, email, roles: sessionRoles },
+        credentials: {
+          oid,
+          name,
+          email,
+          roles: sessionRoles,
+          scope: sessionRoles
+        },
         artifacts: { accessToken }
       })
     }
@@ -225,7 +244,11 @@ export const auth = {
         lifetimeMs: config.get('auth.sessionLifetimeMs'),
         requiredRoles
       })
-      server.auth.default(sessionStrategy)
+      // Signed in, holding a role this service admits; routes narrow it further
+      server.auth.default({
+        strategy: sessionStrategy,
+        access: { scope: requiredRoles }
+      })
 
       // hapi-pino makes the request logger before sign-in is checked, so the object ID is added
       // here, for every log line after it, including the request's own (research R8). Paths

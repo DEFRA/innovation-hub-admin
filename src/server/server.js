@@ -16,7 +16,7 @@ import { contentSecurityPolicy } from './plugins/content-security-policy.js'
 import { metrics } from '@defra/cdp-metrics'
 import { csrf } from '#/server/plugins/csrf.js'
 import { securityHeaders } from '#/server/plugins/security-headers.js'
-import { auth, roles } from '#/server/plugins/auth.js'
+import { auth, signInRoles } from '#/server/plugins/auth.js'
 import { sessionRevocation } from '#/server/plugins/session-revocation.js'
 
 export async function createServer() {
@@ -75,7 +75,7 @@ export async function createServer() {
     csrf,
     sessionRevocation,
     // Only admins may use this service
-    { plugin: auth, options: { requiredRoles: [roles.admin] } },
+    { plugin: auth, options: { requiredRoles: signInRoles } },
     router // Register all the controllers/routes defined in src/server/router.js
   ])
 

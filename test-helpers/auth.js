@@ -12,7 +12,8 @@ export function signedIn(personRoles = [roles.admin]) {
       oid: '00000000-0000-4000-8000-000000000002',
       name: 'Test Admin',
       email: 'admin@example.com',
-      roles: personRoles
+      roles: personRoles,
+      scope: personRoles
     },
     artifacts: { accessToken: 'made-up-access-token' }
   }

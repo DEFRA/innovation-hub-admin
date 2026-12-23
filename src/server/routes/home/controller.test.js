@@ -2,6 +2,7 @@ import { load } from 'cheerio'
 
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { roles } from '#/server/plugins/auth.js'
 import { signedIn } from '#/test-helpers/auth.js'
 
 describe('#homeController', () => {
@@ -30,6 +31,21 @@ describe('#homeController', () => {
       'You are signed in as Test Admin.'
     )
     expect($('a[href="/sessions"]').text()).toBe('End a person’s sessions')
+    expect($('a[href="/auth/sign-out"]').text()).toBe('Sign out')
+  })
+
+  test.each([
+    ['an author', roles.author],
+    ['an editor', roles.editor]
+  ])('shows %s no admin tasks', async (_who, role) => {
+    const { result, statusCode } = await server.inject({
+      url: '/',
+      auth: signedIn([role])
+    })
+    const $ = load(result)
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect($('[data-testid="admin-tasks"]')).toHaveLength(0)
     expect($('a[href="/auth/sign-out"]').text()).toBe('Sign out')
   })
 

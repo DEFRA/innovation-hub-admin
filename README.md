@@ -53,7 +53,14 @@ the stores, the made-up content and media, and a sign-in stub standing in for De
 The frontend ([innovation-hub-frontend](https://github.com/DEFRA/innovation-hub-frontend)) and
 this service run with `npm run dev`.
 
-Every page except the open ones needs sign-in, with the `Innovation.Admin` role.
+Every page except the open ones needs sign-in with one of this service's roles, and each page
+says which of them it allows (as a hapi route scope):
+
+- `Innovation.Admin`: importing content and ending people's sessions;
+- `Innovation.Editor`: reviewing, placing and publishing playcards;
+- `Innovation.Author`: writing playcards, and changing their own.
+
+Anyone else is sent to the access-refused page.
 
 ### Start order
 
@@ -102,11 +109,14 @@ match.
 Locally, sign-in goes to the stub at `http://localhost:8180/entra`, which the default settings
 already point at. Its sign-in page asks for a user name, with no password:
 
-| User name      | Roles                                   | What happens here       |
-| :------------- | :-------------------------------------- | :---------------------- |
-| `admin`        | `Innovation.Reader`, `Innovation.Admin` | Signed in               |
-| `reader`       | `Innovation.Reader`                     | The access-refused page |
-| any other name | none                                    | The access-refused page |
+| User name      | Roles                                    | What happens here             |
+| :------------- | :--------------------------------------- | :---------------------------- |
+| `admin`        | `Innovation.Reader`, `Innovation.Admin`  | Signed in                     |
+| `author`       | `Innovation.Reader`, `Innovation.Author` | Signed in, as an author       |
+| `author2`      | `Innovation.Reader`, `Innovation.Author` | Signed in, as a second author |
+| `editor`       | `Innovation.Reader`, `Innovation.Editor` | Signed in, as an editor       |
+| `reader`       | `Innovation.Reader`                      | The access-refused page       |
+| any other name | none                                     | The access-refused page       |
 
 ### Settings
 

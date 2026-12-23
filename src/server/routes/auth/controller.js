@@ -4,15 +4,15 @@ import { audit } from '@defra/cdp-auditing'
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 import { isSafeRedirect } from '#/server/common/helpers/is-safe-redirect.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { endSession, roles, startSession } from '#/server/plugins/auth.js'
+import { endSession, signInRoles, startSession } from '#/server/plugins/auth.js'
 
 // Where to go after sign-in, kept in the session while the person signs in
 const redirectKey = 'signInRedirect'
 
 const service = 'admin'
 
-// Only admins may use this service
-const allowedRoles = [roles.admin]
+// Admins, editors and authors may use this service; each page checks which of them it allows
+const allowedRoles = signInRoles
 
 /**
  * Shown when sign-in cannot start or finish, with a link to try again that keeps the page the
@@ -58,7 +58,7 @@ export const signInController = {
 /**
  * The sign-in provider returns here, by redirect or, with form_post, by a form it posts, which
  * carries no CSRF token of ours: the library checks the sign-in state instead. A person without
- * the admin role is refused and gets no session. Otherwise the session starts under a new session
+ * any of this service's roles is refused and gets no session. Otherwise the session starts under a new session
  * ID, the backend records the sign-in, and the person goes back to the page they asked for.
  */
 export const callbackController = {

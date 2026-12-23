@@ -10,10 +10,12 @@
 
   <p data-testid="signed-in-as">You are signed in as {{ name }}.</p>
 
-  <ul data-testid="admin-tasks">
-    <li><a href="/content">Content</a></li>
-    <li><a href="/sessions">End a person’s sessions</a></li>
-  </ul>
+  {% if isAdmin %}
+    <ul data-testid="admin-tasks">
+      <li><a href="/content">Content</a></li>
+      <li><a href="/sessions">End a person’s sessions</a></li>
+    </ul>
+  {% endif %}
 
   <p><a href="/auth/sign-out">Sign out</a></p>
 {% endblock %}
