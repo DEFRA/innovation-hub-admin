@@ -212,7 +212,8 @@ can preview it, read its history and answers, and correct its wording. Then:
   task list, after a confirmation; the published card stays as it was.
 - **Hiding:** on a published card's review page, an editor can hide it from readers, and show it
   again, each after a confirmation. While hidden, its page answers "Page not found". Shown
-  again, it comes back at the same address and place.
+  again, it comes back at the same address and place. Hiding is on the review pages, so an
+  admin who needs to hide cards also holds the Editor role.
 - **Undoing:** every approval, placement and hide publishes a new content version. An admin can
   go back to the version before with "Make active" at `/content`. The cards keep their own
   state, so the next publish or import puts the latest cards back.
