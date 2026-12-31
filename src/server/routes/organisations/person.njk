@@ -1,0 +1,31 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "radios/macro.njk" import appRadios %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if error %}
+    {{ appErrorSummary({ errors: [{ text: error, href: '#organisation' }] }) }}
+  {% endif %}
+  <form method="post" novalidate data-testid="person-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    {% set items = [] %}
+    {% for choice in organisations %}
+      {% set items = (items.push({ value: choice.id, text: choice.name + (' (retired)' if choice.retired else '') }), items) %}
+    {% endfor %}
+    {{ appRadios({
+      idPrefix: 'organisation',
+      name: 'organisationId',
+      legend: 'Which organisation does ' + person.name + ' write for?',
+      legendIsPageHeading: true,
+      hint: 'They signed in as ' + person.email + '. The cards they have already written keep the organisation they were written for.',
+      error: error,
+      value: value,
+      items: items
+    }) }}
+    <div class="app-button-group">
+      {{ appButton({ text: 'Save' }) }}
+      <a href="/organisations/people">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

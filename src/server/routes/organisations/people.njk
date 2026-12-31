@@ -1,0 +1,58 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if emailError %}
+    {{ appErrorSummary({ errors: [{ text: emailError, href: '#email' }] }) }}
+  {% endif %}
+  {% if changed %}
+    {{ appNotificationBanner({ id: 'changed', type: 'success', heading: changed }) }}
+  {% endif %}
+
+  {{ appHeading({ text: heading }) }}
+
+  <p>An author or editor chooses the organisation they write for before their first card. Find them by the email they sign in with to change it.</p>
+
+  <form method="post" action="/organisations/people" novalidate data-testid="find-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    {{ appTextInput({
+      id: 'email',
+      label: 'Email address',
+      type: 'email',
+      autocomplete: 'off',
+      spellcheck: false,
+      value: email,
+      error: emailError,
+      width: 30
+    }) }}
+    {{ appButton({ text: 'Find' }) }}
+  </form>
+
+  {% if people %}
+    {% if people.length %}
+      <h2>People who signed in as {{ email }}</h2>
+      <table class="app-table" data-testid="people">
+        <caption class="visually-hidden">People who signed in as {{ email }}</caption>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Organisation</th><th scope="col"><span class="visually-hidden">Change</span></th></tr>
+        </thead>
+        <tbody>
+          {% for person in people %}
+            <tr>
+              <td>{{ person.name }}</td>
+              <td>{{ person.organisationName or 'Not chosen yet' }}</td>
+              <td><a href="/organisations/people/{{ person.oid }}">Change<span class="visually-hidden"> {{ person.name }}’s organisation</span></a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p data-testid="no-people">No one has signed in with {{ email }}.</p>
+    {% endif %}
+  {% endif %}
+
+  <p><a href="/organisations">Back to organisations</a></p>
+{% endblock %}
