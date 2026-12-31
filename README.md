@@ -152,16 +152,16 @@ and the backend checks the role again on every write. Someone with none of them 
 access-refused page. Readers use the frontend, not this service, so someone who reads and also
 works here needs both roles.
 
-| Pages                                   | Role                    | What                                                                                      |
-| :-------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------- |
-| `/`                                     | Admin, Author or Editor | The admin home, linking to what each role can do                                          |
-| `/sessions`                             | Admin                   | End a person's sessions in every service                                                  |
-| `/content`, `/content/import…`          | Admin                   | The kept content versions, importing a content package, and making a version active       |
-| `/content/authoring`                    | Admin                   | Switch card writing on                                                                    |
-| `/organisations`, `/organisations/{id}` | Admin                   | The organisations authors write for                                                       |
-| `/organisation`                         | Author or Editor        | Choose your own organisation, before your first card                                      |
-| `/cards`, `/cards/{id}…`                | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft |
-| `/review`, `/review/{id}…`              | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show          |
+| Pages                                   | Role                    | What                                                                                                        |
+| :-------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `/`                                     | Admin, Author or Editor | The admin home, linking to what each role can do                                                            |
+| `/sessions`                             | Admin                   | End a person's sessions in every service                                                                    |
+| `/content`, `/content/import…`          | Admin                   | The kept content versions, importing a content package, and making a version active                         |
+| `/content/authoring`                    | Admin                   | Switch card writing on                                                                                      |
+| `/organisations`, `/organisations/{id}` | Admin                   | The organisations authors write for                                                                         |
+| `/organisation`                         | Author or Editor        | Choose your own organisation, before your first card                                                        |
+| `/cards`, `/cards/{id}…`                | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft, discard a change |
+| `/review`, `/review/{id}…`              | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show                            |
 
 An author sees and changes only their own cards: another author's card answers "Page not found".
 An editor can open any card, and can correct the wording of one sent for review.
@@ -208,7 +208,8 @@ can preview it, read its history and answers, and correct its wording. Then:
 
 - **A change:** on a published card, "Change this card" starts a change. It is written, sent and
   reviewed as a new card is, while readers keep the published card. Approving it replaces the
-  card at the same address.
+  card at the same address. Until it is sent, its author or an editor can discard it from the
+  task list, after a confirmation; the published card stays as it was.
 - **Hiding:** on a published card's review page, an editor can hide it from readers, and show it
   again, each after a confirmation. While hidden, its page answers "Page not found". Shown
   again, it comes back at the same address and place.

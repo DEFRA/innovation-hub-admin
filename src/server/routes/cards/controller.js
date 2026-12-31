@@ -169,6 +169,7 @@ async function showCard(request, h, card, { error } = {}) {
       correcting: editable && isSent(card),
       reviewHref: reviewUrl(card.id),
       canDelete: isEditable(card) && card.status !== 'published',
+      canDiscard: canDiscard(card),
       previewHref: previewUrl(card.id),
       comments: await returnedComments(request, card),
       notice,
@@ -561,6 +562,65 @@ export const deleteController = {
   }
 }
 
+// --- Discard a change ------------------------------------------------------------------------
+
+/** A change not with an editor can be discarded, leaving the published card as it was (FR-024). */
+const canDiscard = (card) => Boolean(card.change) && isEditable(card)
+
+function showDiscard(h, card, { stale } = {}) {
+  return h
+    .view('cards/discard', {
+      pageTitle: `${stale ? 'Error: ' : ''}Discard the change to ${titleOf(card)}`,
+      card,
+      cardTitle: titleOf(card),
+      errorList: stale ? [{ text: staleMessage, href: cardUrl(card.id) }] : []
+    })
+    .code(stale ? 409 : 200)
+}
+
+/** Asks before discarding a change. */
+export const confirmDiscardController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    return canDiscard(card)
+      ? showDiscard(h, card)
+      : h.redirect(cardUrl(card.id))
+  }
+}
+
+export const discardController = {
+  options: idParams(),
+  async handler(request, h) {
+    const card = await loadCard(request)
+    if (!canDiscard(card)) {
+      return h.redirect(cardUrl(card.id))
+    }
+    const revision = Number(request.payload?.revision)
+    const { statusCode, payload } = await getBackendClient().delete(
+      `/playcards/${card.id}/change?revision=${Number.isInteger(revision) ? revision : 0}`,
+      token(request)
+    )
+
+    if (statusCode === 200) {
+      request.yar.flash(
+        noticeKey,
+        'The change is discarded. Readers see the published card as it was.'
+      )
+      return h.redirect(cardUrl(card.id))
+    }
+    if (statusCode === 409 && payload?.stale) {
+      return showDiscard(h, card, { stale: true })
+    }
+    if (statusCode === 409) {
+      return h.redirect(cardUrl(card.id))
+    }
+    throw Boom.badGateway(
+      `The backend did not discard the change: ${statusCode}`
+    )
+  }
+}
+
 // --- History ---------------------------------------------------------------------------------
 
 const actions = {
@@ -570,6 +630,7 @@ const actions = {
   returned: 'Returned it with comments',
   approved: 'Published it',
   'change-started': 'Started a change',
+  'change-discarded': 'Discarded a change',
   deleted: 'Deleted it',
   hidden: 'Hid it',
   shown: 'Showed it again',

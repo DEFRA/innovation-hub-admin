@@ -4,7 +4,9 @@ import {
   changeController,
   checkController,
   confirmDeleteController,
+  confirmDiscardController,
   deleteController,
+  discardController,
   historyController,
   listController,
   saveSectionController,
@@ -32,6 +34,12 @@ export const cards = {
             ...confirmDeleteController
           },
           { method: 'POST', path: '/cards/{id}/delete', ...deleteController },
+          {
+            method: 'GET',
+            path: '/cards/{id}/discard',
+            ...confirmDiscardController
+          },
+          { method: 'POST', path: '/cards/{id}/discard', ...discardController },
           {
             method: 'GET',
             path: '/cards/{id}/{section}',
