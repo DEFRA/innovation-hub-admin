@@ -224,3 +224,180 @@ export const changeController = {
     return h.redirect('/organisations')
   }
 }
+
+// --- A person's organisation, changed by an admin (FR-014) ----------------------------------
+
+// The last search and the people it found, kept in the session, so the email is never in a URL:
+// request logs record URLs, and must not hold personal data. The backend audits each search.
+const peopleKey = 'organisationPeople'
+const personChangedKey = 'personOrganisationChanged'
+
+const emailSchema = Joi.string().trim().email().required()
+
+const peoplePage = {
+  pageTitle: 'Change a person’s organisation',
+  heading: 'Change a person’s organisation'
+}
+
+async function showPeople(request, h, { email, emailError } = {}) {
+  const [changed] = request.yar.flash(personChangedKey)
+  const search = emailError ? undefined : request.yar.get(peopleKey)
+  if (!search) {
+    return h
+      .view(
+        'organisations/people',
+        emailError
+          ? {
+              ...peoplePage,
+              pageTitle: `Error: ${peoplePage.pageTitle}`,
+              email,
+              emailError
+            }
+          : { ...peoplePage, changed }
+      )
+      .code(emailError ? 400 : 200)
+  }
+
+  const organisations = await fromBackend(
+    request,
+    '/organisations?retired=true',
+    'organisations'
+  )
+  const names = new Map(organisations.map(({ id, name }) => [id, name]))
+  return h.view('organisations/people', {
+    ...peoplePage,
+    changed,
+    email: search.email,
+    people: search.people.map((person) => ({
+      ...person,
+      organisationName: names.get(person.organisationId)
+    }))
+  })
+}
+
+/** Finds a person by email, then lists the people found with the organisation each writes for. */
+export const peopleController = {
+  handler: (request, h) => showPeople(request, h)
+}
+
+export const findPeopleController = {
+  async handler(request, h) {
+    const sent = request.payload?.email
+    const { value: email, error } = emailSchema.validate(sent)
+    if (error) {
+      return showPeople(request, h, {
+        email: sent,
+        emailError: 'Enter an email address, like name@example.com'
+      })
+    }
+
+    const { statusCode, payload } = await getBackendClient().post(
+      '/people/search',
+      { email },
+      userToken(request)
+    )
+    if (statusCode !== 200) {
+      throw Boom.badGateway(`The backend could not find people: ${statusCode}`)
+    }
+    request.yar.set(peopleKey, { email, people: payload })
+    return h.redirect('/organisations/people')
+  }
+}
+
+const personParams = {
+  validate: {
+    params: Joi.object({ oid: Joi.string().min(1).max(64).required() }),
+    failAction: () => {
+      throw Boom.notFound()
+    }
+  }
+}
+
+/** The person found by the last search, or none, when the page is opened without one. */
+const foundPerson = (request) =>
+  request.yar
+    .get(peopleKey)
+    ?.people.find(({ oid }) => oid === request.params.oid)
+
+async function showPerson(request, h, person, { value, error } = {}) {
+  const organisations = (
+    await fromBackend(request, '/organisations?retired=true', 'organisations')
+  ).filter(({ id, retired }) => !retired || id === person.organisationId)
+  return h
+    .view(
+      'organisations/person',
+      withError(
+        {
+          pageTitle: `${person.name}’s organisation`,
+          person,
+          organisations,
+          value: value ?? person.organisationId
+        },
+        error
+      )
+    )
+    .code(error ? 400 : 200)
+}
+
+/** Offers the organisations, the person's own checked, even if it is retired. */
+export const personController = {
+  options: personParams,
+  async handler(request, h) {
+    const person = foundPerson(request)
+    return person
+      ? showPerson(request, h, person)
+      : h.redirect('/organisations/people')
+  }
+}
+
+export const setPersonController = {
+  options: personParams,
+  async handler(request, h) {
+    const person = foundPerson(request)
+    if (!person) {
+      return h.redirect('/organisations/people')
+    }
+    const { value: organisationId, error } = Joi.string()
+      .guid()
+      .required()
+      .validate(request.payload?.organisationId)
+    if (error) {
+      return showPerson(request, h, person, {
+        error: `Choose the organisation ${person.name} writes for`
+      })
+    }
+
+    const { statusCode, payload } = await getBackendClient().put(
+      `/people/${encodeURIComponent(person.oid)}/organisation`,
+      { organisationId },
+      userToken(request)
+    )
+    if (statusCode === 400) {
+      return showPerson(request, h, person, {
+        value: organisationId,
+        error: 'Choose an organisation from the list'
+      })
+    }
+    if (statusCode === 404) {
+      throw Boom.notFound()
+    }
+    if (statusCode !== 200) {
+      throw Boom.badGateway(
+        `The backend did not set the organisation: ${statusCode}`
+      )
+    }
+
+    const search = request.yar.get(peopleKey)
+    request.yar.set(peopleKey, {
+      ...search,
+      people: search.people.map((each) =>
+        each.oid === person.oid ? { ...each, organisationId } : each
+      )
+    })
+    request.yar.flash(
+      personChangedKey,
+      `${person.name} now writes for ${payload.organisation.name}`
+    )
+    return h.redirect('/organisations/people')
+  }
+}

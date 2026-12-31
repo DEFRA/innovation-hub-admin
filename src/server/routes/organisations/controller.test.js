@@ -260,4 +260,132 @@ describe('#organisations routes', () => {
       expect(page.statusCode).toBe(404)
     })
   })
+  describe('a person’s organisation, changed by an admin', () => {
+    const admin = () => browse(server, signedIn())
+    const oid = '00000000-0000-4000-8000-0000000000b1'
+    const author = {
+      oid,
+      name: 'Test Author',
+      email: 'author@example.com',
+      lastSignInAt: '2026-01-02T10:00:00.000Z',
+      organisationId: old.id
+    }
+
+    beforeEach(() => {
+      answers['POST /people/search'] = { statusCode: 200, payload: [author] }
+    })
+
+    async function found(browser = admin()) {
+      const page = await browser.open('/organisations')
+      const search = await browser.send(
+        await browser.open(page.$('[data-testid="people-link"]').attr('href')),
+        '[data-testid="find-form"]',
+        { email: 'Author@example.com' }
+      )
+      return {
+        browser,
+        search,
+        page: await browser.open('/organisations/people')
+      }
+    }
+
+    test('finds people by email, kept out of the address, with the organisation each writes for', async () => {
+      const { search, page } = await found()
+
+      expect(backend.post).toHaveBeenCalledWith(
+        '/people/search',
+        { email: 'Author@example.com' },
+        { userToken: 'made-up-access-token' }
+      )
+      expect(search.response.headers.location).toBe('/organisations/people')
+      expect(
+        page
+          .$('[data-testid="people"] tbody td')
+          .map((_i, cell) => page.$(cell).text().trim())
+          .get()
+      ).toEqual(['Test Author', 'Old Ltd', 'Change Test Author’s organisation'])
+    })
+
+    test('changes it, offering the retired one they have, then says so', async () => {
+      answers[`PUT /people/${oid}/organisation`] = {
+        statusCode: 200,
+        payload: { organisation: madeUp }
+      }
+      const { browser } = await found()
+
+      const page = await browser.open(`/organisations/people/${oid}`)
+      const sent = await browser.send(page, '[data-testid="person-form"]', {
+        organisationId: madeUp.id
+      })
+      const after = await browser.open('/organisations/people')
+
+      expect(page.$('legend h1').text()).toBe(
+        'Which organisation does Test Author write for?'
+      )
+      expect(page.$('input[type="radio"]:checked').val()).toBe(old.id)
+      expect(page.$('label[for="organisation-2"]').text()).toBe(
+        'Old Ltd (retired)'
+      )
+      expect(backend.put).toHaveBeenCalledWith(
+        `/people/${oid}/organisation`,
+        { organisationId: madeUp.id },
+        { userToken: 'made-up-access-token' }
+      )
+      expect(sent.response.headers.location).toBe('/organisations/people')
+      expect(after.$('[data-testid="notification-banner"]').text()).toContain(
+        'Test Author now writes for Made-up Ltd'
+      )
+      expect(after.$('[data-testid="people"] tbody td').eq(1).text()).toBe(
+        'Made-up Ltd'
+      )
+    })
+
+    test('asks again when none is chosen', async () => {
+      answers['POST /people/search'].payload = [
+        { ...author, organisationId: undefined }
+      ]
+      const { browser } = await found()
+
+      const sent = await browser.send(
+        await browser.open(`/organisations/people/${oid}`),
+        '[data-testid="person-form"]'
+      )
+
+      expect(sent.response.statusCode).toBe(400)
+      expect(errorSummary(sent)).toEqual([
+        'Choose the organisation Test Author writes for'
+      ])
+      expect(backend.put).not.toHaveBeenCalled()
+    })
+
+    test('asks for an email address that looks like one', async () => {
+      const browser = admin()
+
+      const sent = await browser.send(
+        await browser.open('/organisations/people'),
+        '[data-testid="find-form"]',
+        { email: 'not an email' }
+      )
+
+      expect(sent.response.statusCode).toBe(400)
+      expect(errorSummary(sent)).toEqual([
+        'Enter an email address, like name@example.com'
+      ])
+      expect(backend.post).not.toHaveBeenCalled()
+    })
+
+    test('goes back to the search for a person not found by it', async () => {
+      const page = await admin().open(`/organisations/people/${oid}`)
+
+      expect(page.response.headers.location).toBe('/organisations/people')
+    })
+
+    test('is for admins only', async () => {
+      const page = await browse(server, signedIn([roles.author])).open(
+        '/organisations/people'
+      )
+
+      expect(page.statusCode).toBe(403)
+    })
+  })
 })

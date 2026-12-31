@@ -152,16 +152,16 @@ and the backend checks the role again on every write. Someone with none of them 
 access-refused page. Readers use the frontend, not this service, so someone who reads and also
 works here needs both roles.
 
-| Pages                                   | Role                    | What                                                                                                        |
-| :-------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `/`                                     | Admin, Author or Editor | The admin home, linking to what each role can do                                                            |
-| `/sessions`                             | Admin                   | End a person's sessions in every service                                                                    |
-| `/content`, `/content/import…`          | Admin                   | The kept content versions, importing a content package, and making a version active                         |
-| `/content/authoring`                    | Admin                   | Switch card writing on                                                                                      |
-| `/organisations`, `/organisations/{id}` | Admin                   | The organisations authors write for                                                                         |
-| `/organisation`                         | Author or Editor        | Choose your own organisation, before your first card                                                        |
-| `/cards`, `/cards/{id}…`                | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft, discard a change |
-| `/review`, `/review/{id}…`              | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show                            |
+| Pages                                                             | Role                    | What                                                                                                        |
+| :---------------------------------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `/`                                                               | Admin, Author or Editor | The admin home, linking to what each role can do                                                            |
+| `/sessions`                                                       | Admin                   | End a person's sessions in every service                                                                    |
+| `/content`, `/content/import…`                                    | Admin                   | The kept content versions, importing a content package, and making a version active                         |
+| `/content/authoring`                                              | Admin                   | Switch card writing on                                                                                      |
+| `/organisations`, `/organisations/{id}`, `/organisations/people…` | Admin                   | The organisations authors write for, and the one each person writes for                                     |
+| `/organisation`                                                   | Author or Editor        | Choose your own organisation, before your first card                                                        |
+| `/cards`, `/cards/{id}…`                                          | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft, discard a change |
+| `/review`, `/review/{id}…`                                        | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show                            |
 
 An author sees and changes only their own cards: another author's card answers "Page not found".
 An editor can open any card, and can correct the wording of one sent for review.

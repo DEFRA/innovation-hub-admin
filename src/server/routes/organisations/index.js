@@ -4,7 +4,11 @@ import {
   changeController,
   chooseController,
   chosenController,
+  findPeopleController,
   listController,
+  peopleController,
+  personController,
+  setPersonController,
   showController
 } from './controller.js'
 
@@ -25,6 +29,26 @@ export const organisations = {
       server.route(
         [
           { method: 'GET', path: '/organisations', ...listController },
+          {
+            method: 'GET',
+            path: '/organisations/people',
+            ...peopleController
+          },
+          {
+            method: 'POST',
+            path: '/organisations/people',
+            ...findPeopleController
+          },
+          {
+            method: 'GET',
+            path: '/organisations/people/{oid}',
+            ...personController
+          },
+          {
+            method: 'POST',
+            path: '/organisations/people/{oid}',
+            ...setPersonController
+          },
           { method: 'POST', path: '/organisations', ...addController },
           { method: 'GET', path: '/organisations/{id}', ...showController },
           { method: 'POST', path: '/organisations/{id}', ...changeController }
