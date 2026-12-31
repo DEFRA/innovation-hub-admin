@@ -609,6 +609,78 @@ describe('#cards routes', () => {
     })
   })
 
+  describe('discarding a change', () => {
+    test('asks first, then discards it and goes back to the card', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published',
+        change: { status: 'draft' }
+      })
+      answers[`DELETE /playcards/${id}/change?revision=3`] = {
+        statusCode: 200,
+        payload: madeUpCard({ status: 'published', change: null })
+      }
+      const browser = author()
+
+      const card = await browser.open(`/cards/${id}`)
+      const page = await browser.open(`/cards/${id}/discard`)
+      const sent = await browser.send(page, '[data-testid="discard-form"]')
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published',
+        change: null
+      })
+      const after = await browser.open(`/cards/${id}`)
+
+      expect(card.$('[data-testid="discard-link"]').attr('href')).toBe(
+        `/cards/${id}/discard`
+      )
+      expect(page.$('h1').text()).toBe('Discard the change to A made-up card?')
+      expect(sent.response.headers.location).toBe(`/cards/${id}`)
+      expect(after.$('[data-testid="notification-banner"]').text()).toContain(
+        'The change is discarded'
+      )
+      expect(after.$('[data-testid="discard-link"]')).toHaveLength(0)
+    })
+
+    test('is not offered for a change with an editor, nor for a card with no change', async () => {
+      for (const card of [
+        madeUpCard({ status: 'published', change: { status: 'submitted' } }),
+        madeUpCard({ status: 'published' }),
+        madeUpCard()
+      ]) {
+        answers[`GET /playcards/${id}`].payload = card
+        const browser = author()
+
+        const page = await browser.open(`/cards/${id}`)
+        const confirm = await browser.open(`/cards/${id}/discard`)
+
+        expect(page.$('[data-testid="discard-link"]')).toHaveLength(0)
+        expect(confirm.response.headers.location).toBe(`/cards/${id}`)
+      }
+    })
+
+    test('says so when someone else changed the card first', async () => {
+      answers[`GET /playcards/${id}`].payload = madeUpCard({
+        status: 'published',
+        change: { status: 'draft' }
+      })
+      answers[`DELETE /playcards/${id}/change?revision=3`] = {
+        statusCode: 409,
+        payload: { message: 'Made-up stale', stale: true }
+      }
+      const browser = author()
+
+      const sent = await browser.send(
+        await browser.open(`/cards/${id}/discard`),
+        '[data-testid="discard-form"]'
+      )
+
+      expect(sent.response.statusCode).toBe(409)
+      expect(sent.$('[data-testid="error-summary"]').text()).toContain(
+        'Someone else changed this card'
+      )
+    })
+  })
+
   describe('history', () => {
     const events = [
       {

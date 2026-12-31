@@ -68,6 +68,7 @@
     <li><a href="{{ previewHref }}" data-testid="preview-link">Preview the card as readers will see it</a></li>
     <li><a href="/cards/{{ card.id }}/history">The card’s history</a></li>
     {% if canDelete %}<li><a href="/cards/{{ card.id }}/delete">Delete this card</a></li>{% endif %}
+    {% if canDiscard %}<li><a href="/cards/{{ card.id }}/discard" data-testid="discard-link">Discard this change</a></li>{% endif %}
   </ul>
 
   <p><a href="/cards">Back to your cards</a></p>
