@@ -1,0 +1,9 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  {{ appHeading({ text: 'Imports are closed', caption: 'Content' }) }}
+
+  <p data-testid="import-closed">The pack is edited in this service, so a content package can no longer be imported: it would undo what editors have written.</p>
+
+  <p><a href="/content">Back to content</a></p>
+{% endblock %}

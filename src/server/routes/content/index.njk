@@ -16,8 +16,12 @@
   {% endif %}
 
   <ul>
-    <li><a href="/content/import" data-testid="import-link">Import a content package</a></li>
+    {% if not editing.on %}<li><a href="/content/import" data-testid="import-link">Import a content package</a></li>{% endif %}
     <li><a href="/content/authoring" data-testid="authoring-link">Card writing</a></li>
+    {% if editThePackEnabled %}
+      <li><a href="/content/editing" data-testid="editing-link">Editing the pack</a></li>
+      <li><a href="/content/copy" data-testid="copy-link">Download a full copy of the pack</a> (a zip file)</li>
+    {% endif %}
   </ul>
 
   <h2>Versions</h2>

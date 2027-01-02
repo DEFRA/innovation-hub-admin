@@ -1,0 +1,17 @@
+{#
+  One choice from a long list, as the GOV.UK Design System's select.
+
+  params.id, label, hint, error   as the field component takes them
+  params.name   the select's name; its id if not given
+  params.value  the answer so far
+  params.items  each { value, text }
+#}
+{% from "field/macro.njk" import appField %}
+{% set describedBy = ((params.id + '-hint ') if params.hint else '') + ((params.id + '-error') if params.error else '') %}
+{% call appField(params) %}
+  <select class="app-input app-select{% if params.error %} app-input--error{% endif %}" id="{{ params.id }}" name="{{ params.name or params.id }}"{% if describedBy | trim %} aria-describedby="{{ describedBy | trim }}"{% endif %}{% if params.error %} aria-invalid="true"{% endif %}>
+    {% for item in params.items %}
+      <option value="{{ item.value }}"{% if item.value == params.value %} selected{% endif %}>{{ item.text }}</option>
+    {% endfor %}
+  </select>
+{% endcall %}

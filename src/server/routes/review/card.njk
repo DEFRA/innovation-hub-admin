@@ -24,6 +24,7 @@
     <li><a href="{{ previewHref }}">Preview the card as readers will see it</a></li>
     <li><a href="/cards/{{ card.id }}/history">The card’s history</a></li>
     {% if sent %}<li><a href="/cards/{{ card.id }}">Correct its wording</a></li>{% endif %}
+    {% if editThePackEnabled and card.kept.length %}<li><a href="/review/{{ card.id }}/parts" data-testid="parts-link">Its other parts</a>, such as its drawings and videos</li>{% endif %}
   </ul>
 
   <h2>Its place in the pack</h2>

@@ -1,0 +1,27 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+{% from "text-input/macro.njk" import appTextInput %}
+
+{% block content %}
+  {% if error %}
+    {{ appErrorSummary({ errors: [{ text: error, href: '#name' }] }) }}
+  {% endif %}
+
+  {{ appHeading({ text: title, caption: of.name }) }}
+
+  <form method="post" novalidate data-testid="new-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    {{ appTextInput({
+      id: 'name',
+      label: 'The idea’s number' if of.byNumber else ('The old address' if of.kind == 'oldAddress' else 'What to call it'),
+      hint: 'It starts as a draft. Readers see it once you publish it.',
+      value: name,
+      error: error
+    }) }}
+    {{ appButton({ text: 'Start it' }) }}
+  </form>
+
+  <p><a href="/pack?kind={{ of.kind }}">Back to {{ of.name }}</a></p>
+{% endblock %}

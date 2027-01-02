@@ -1,0 +1,68 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+{% from "checkboxes/macro.njk" import appCheckboxes %}
+{% from "partials/pack-changes.njk" import changesOf %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Check ' + entry.title, caption: entry.kindName }) }}
+
+  {% if checked.changedSince %}
+    <div role="region" aria-labelledby="changed-since" data-testid="changed-since">
+      <h2 id="changed-since">It was published again after this draft was started</h2>
+      <p>Below, “before” is what readers see now. Keep the draft to go on with it, which replaces what is published now, or discard it.</p>
+      <form method="post" action="{{ base }}/keep">
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <input type="hidden" name="revision" value="{{ checked.revision }}">
+        {{ appButton({ text: 'Keep the draft', variant: 'secondary' }) }}
+      </form>
+    </div>
+  {% endif %}
+
+  {% for warning in checked.warnings %}
+    <p data-testid="warning"><strong>Look at this:</strong> {{ warning }}.</p>
+  {% endfor %}
+
+  {% if not checked.problems.length and pages.length %}
+    <h2>Preview it</h2>
+    <ul data-testid="previews">
+      {% for page in pages %}<li><a href="{{ page.previewHref }}">Preview {{ page.path }}</a></li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  <h2>What will change</h2>
+  {% if checked.problems.length %}
+    <p>Put the problems right first.</p>
+  {% elif checked.changes.length %}
+    {{ changesOf(checked.changes) }}
+  {% else %}
+    <p data-testid="no-changes">Nothing: the draft is the same as what is published.</p>
+  {% endif %}
+
+  {% if not entry.editing %}
+    <p data-testid="editing-off">It cannot be published yet: an admin has to switch editing on first. The draft is kept.</p>
+  {% elif not checked.problems.length and not checked.changedSince and (checked.changes.length or not entry.published) %}
+    <form method="post" action="{{ base }}/publish" novalidate data-testid="publish-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="revision" value="{{ checked.revision }}">
+      {% if checked.silentVideos.length %}
+        {{ appCheckboxes({ idPrefix: 'noSpeech', name: 'noSpeech', legend: 'A new video has no captions', hint: 'People who cannot hear it need captions if anyone speaks in it', error: noSpeechError, items: [{ value: 'yes', text: 'No one speaks in it' }] }) }}
+      {% endif %}
+      <p>Publishing changes what every reader sees, at once.</p>
+      {{ appButton({ text: 'Publish' }) }}
+    </form>
+  {% endif %}
+
+  <p><a href="{{ base }}">Go on editing</a></p>
+
+  <form method="post" action="{{ base }}/discard" data-testid="discard-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ checked.revision }}">
+    {{ appButton({ text: 'Discard the draft', variant: 'warning' }) }}
+  </form>
+{% endblock %}

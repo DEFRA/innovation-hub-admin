@@ -1,0 +1,30 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+{% from "partials/pack-changes.njk" import changesOf %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: change.title, caption: 'History' }) }}
+
+  <p data-testid="change-made">{{ change.words }}{% if change.by %} by {{ change.by }}{% endif %} on {{ change.at | formatDate("d MMMM yyyy 'at' HH:mm") }}.</p>
+
+  <h2>What changed</h2>
+  {% if change.changes.length %}{{ changesOf(change.changes) }}{% else %}<p>Only its place in the list.</p>{% endif %}
+
+  <h2>Bring it back</h2>
+  <p>This makes a draft to check and publish. Nothing changes for readers until you publish it.</p>
+  <form method="post" data-testid="restore-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <div class="app-button-group">
+      {% if change.canRestoreBefore %}{{ appButton({ text: 'As it was before this change', name: 'state', value: 'before', variant: 'secondary' }) }}{% endif %}
+      {% if change.canRestoreAfter %}{{ appButton({ text: 'As it was after this change', name: 'state', value: 'after', variant: 'secondary' }) }}{% endif %}
+    </div>
+  </form>
+
+  <p><a href="{{ base }}/history">Back to its history</a></p>
+{% endblock %}

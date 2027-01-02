@@ -1,0 +1,18 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {{ appHeading({ text: pageTitle, caption: 'The pack' }) }}
+
+  {% if failed %}
+    <p role="alert" data-testid="upload-failed">{{ message }}.</p>
+    <p><a href="{{ again }}">Choose another file</a></p>
+  {% else %}
+    <p data-testid="upload-waiting">The file is being scanned for viruses. This usually takes under a minute.</p>
+    <p>{{ appButton({ text: 'Check again', href: here }) }}</p>
+  {% endif %}
+
+  <p><a href="{{ back }}">Back to the form</a></p>
+{% endblock %}

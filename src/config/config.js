@@ -312,6 +312,12 @@ export const config = convict({
       }
     }
   },
+  editThePackEnabled: {
+    doc: 'Whether editors can edit the rest of the pack, and admins switch it on. Off in CDP until phase 2 is agreed. Turn it on in the backend and the frontend first.',
+    format: Boolean,
+    default: false,
+    env: 'EDIT_THE_PACK_ENABLED'
+  },
   findAnIdeaEnabled: {
     doc: 'Whether "Find an idea" is on: its filter lists, and a card\'s values. Off in CDP until phase 2 is agreed. Turn it on in the backend first.',
     format: Boolean,

@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream'
+
 import { getTraceId } from '@defra/hapi-tracing'
 import { MockProvider, WebIdentityTokenProvider } from '@defra/hapi-auth-oidc'
 
@@ -41,7 +43,10 @@ export function createBackendClient({
   tracingHeader,
   logger
 }) {
-  async function request(path, { method = 'GET', payload, userToken } = {}) {
+  async function send(
+    path,
+    { method = 'GET', payload, userToken, signal } = {}
+  ) {
     // Only paths on the backend: an absolute URL would send the token elsewhere
     if (!path.startsWith('/') || path.startsWith('//')) {
       throw new Error(`Backend path must start with a single "/": ${path}`)
@@ -75,10 +80,12 @@ export function createBackendClient({
       body = JSON.stringify(payload)
     }
 
-    const response = await fetch(new URL(path, baseUrl), {
-      method,
-      headers,
-      body,
+    return fetch(new URL(path, baseUrl), { method, headers, body, signal })
+  }
+
+  async function request(path, options) {
+    const response = await send(path, {
+      ...options,
       signal: AbortSignal.timeout(timeoutMs)
     })
 
@@ -94,8 +101,29 @@ export function createBackendClient({
     }
   }
 
+  /**
+   * Gets a file as a stream, such as an image or the copy of the pack. The time limit is for the
+   * answer to start, as a large file takes longer than that to send.
+   */
+  async function stream(path, options) {
+    const starting = new AbortController()
+    const timer = setTimeout(() => starting.abort(), timeoutMs)
+    try {
+      const response = await send(path, { ...options, signal: starting.signal })
+      return {
+        statusCode: response.status,
+        contentType: response.headers.get('content-type'),
+        disposition: response.headers.get('content-disposition'),
+        body: response.body && Readable.fromWeb(response.body)
+      }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   return {
     request,
+    stream,
     get: (path, options) => request(path, { ...options, method: 'GET' }),
     post: (path, payload, options) =>
       request(path, { ...options, method: 'POST', payload }),

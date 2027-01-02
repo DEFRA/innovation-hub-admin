@@ -1,0 +1,31 @@
+// Editing the rest of the pack: an entry's long form, its files, and what a change did
+.app-entry-item {
+  margin-bottom: var(--space-lg);
+  padding-left: var(--space-md);
+  border-left: 4px solid var(--line);
+}
+
+.app-file {
+  display: block;
+  max-width: min(100%, 20rem);
+  max-height: 14rem;
+  height: auto;
+  margin-bottom: var(--space-sm);
+  border: 1.5px solid var(--line);
+  background: var(--offwhite);
+}
+
+// A file's name, which can be long and has no spaces
+.app-file-name {
+  overflow-wrap: anywhere;
+}
+
+.app-change {
+  margin-bottom: var(--space-lg);
+}
+
+.app-change__text {
+  margin: 0 0 var(--space-sm);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
