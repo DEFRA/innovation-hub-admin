@@ -1,6 +1,7 @@
 // The admin's own: a plain table in the site's type, ruled with the site's line colour.
 .app-table {
   width: 100%;
+  margin-bottom: var(--space-lg);
   border-collapse: collapse;
 }
 
