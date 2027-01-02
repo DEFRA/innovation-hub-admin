@@ -312,6 +312,12 @@ export const config = convict({
       }
     }
   },
+  findAnIdeaEnabled: {
+    doc: 'Whether "Find an idea" is on: its filter lists, and a card\'s values. Off in CDP until phase 2 is agreed. Turn it on in the backend first.',
+    format: Boolean,
+    default: false,
+    env: 'FIND_AN_IDEA_ENABLED'
+  },
   frontendUrl: {
     doc: "The address of the reader's site, where a card is previewed as its page will look",
     format: 'url',

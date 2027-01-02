@@ -1,3 +1,4 @@
+import { config } from '#/config/config.js'
 import { onlyFor, roles } from '#/server/plugins/auth.js'
 import {
   approveController,
@@ -13,6 +14,18 @@ import {
   showController,
   showFormController
 } from './controller.js'
+import {
+  valuesController,
+  valuesFormController,
+  withoutController
+} from './values.js'
+
+// What a card is about, for the filters of "Find an idea" (spec 005)
+const valuesRoutes = [
+  { method: 'GET', path: '/review/{id}/values', ...valuesFormController },
+  { method: 'POST', path: '/review/{id}/values', ...valuesController },
+  { method: 'GET', path: '/review/without/{filter}', ...withoutController }
+]
 
 /**
  * Review: editors read sent cards, return them or place and approve them (FR-016 to FR-021), and
@@ -47,7 +60,8 @@ export const review = {
           { method: 'GET', path: '/review/{id}/hide', ...hideFormController },
           { method: 'POST', path: '/review/{id}/hide', ...hideController },
           { method: 'GET', path: '/review/{id}/show', ...showFormController },
-          { method: 'POST', path: '/review/{id}/show', ...showController }
+          { method: 'POST', path: '/review/{id}/show', ...showController },
+          ...(config.get('findAnIdeaEnabled') ? valuesRoutes : [])
         ].map((route) => ({
           ...route,
           options: onlyFor([roles.editor], route.options)

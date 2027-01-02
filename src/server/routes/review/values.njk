@@ -1,0 +1,54 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "radios/macro.njk" import appRadios %}
+{% from "checkboxes/macro.njk" import appCheckboxes %}
+{% from "button/macro.njk" import appButton %}
+
+{% macro question(component, options, legend, hint) %}
+  {% if options.items.length %}
+    {{ component({
+      idPrefix: options.name,
+      name: options.name,
+      legend: legend,
+      hint: hint,
+      error: options.error,
+      value: options.value,
+      values: options.values,
+      items: options.items
+    }) }}
+  {% else %}
+    <h2 class="app-checkboxes__legend">{{ legend }}</h2>
+    <p class="app-hint">There is nothing to choose from yet. An admin adds to the list.</p>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'How readers find it', caption: cardTitle }) }}
+
+  <p>Readers can narrow down the ideas by what you choose here. Leave out anything that does not apply: none of it is needed to publish the card.</p>
+  {% if published %}
+    <p>The card is published: readers find it by your changes as soon as you save them. Its page does not change.</p>
+  {% endif %}
+
+  <form method="post" data-testid="values-form" novalidate>
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ card.revision }}">
+
+    {{ question(appCheckboxes, group, 'Delivery groups', 'The parts of Defra it is for. Choose any that apply.') }}
+    {{ question(appCheckboxes, theme, 'Themes', 'Choose any that apply.') }}
+    {{ question(appRadios, mission, 'Main mission') }}
+    {% if secondMission.items.length %}
+      {{ question(appRadios, secondMission, 'Second mission', 'Readers find the card by either mission.') }}
+    {% endif %}
+    {{ question(appRadios, status, 'Status') }}
+
+    <div class="app-button-group">
+      {{ appButton({ text: 'Save' }) }}
+      <a href="/review/{{ card.id }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

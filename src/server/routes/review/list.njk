@@ -35,6 +35,12 @@
   {% endif %}
 
   <h2>Published cards</h2>
+  {% if without.length %}
+    <p>To help readers find them, look through:</p>
+    <ul data-testid="without-links">
+      {% for link in without %}<li><a href="{{ link.href }}">{{ link.text }}</a></li>{% endfor %}
+    </ul>
+  {% endif %}
   {% if published.length %}
     <table class="app-table" data-testid="published">
       <caption class="visually-hidden">Published cards, by number</caption>
