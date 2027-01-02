@@ -147,7 +147,10 @@ export const saveController = {
       request,
       'put',
       `${backendUrl(request.params)}/draft`,
-      savedBy(button, request.payload)
+      {
+        ...savedBy(button, request.payload),
+        seen: String(request.payload.seen ?? '')
+      }
     )
     if (!saved.ok) {
       // What was typed is shown again, over what is there now, to save or leave

@@ -69,7 +69,7 @@ export const fileHref = (path) => `/pack/files?path=${encodeURIComponent(path)}`
 
 /** What was typed, by path, without the form's own parts. */
 export function valuesFrom(payload = {}) {
-  const { crumb: _, revision: __, do: ___, ...values } = payload
+  const { crumb: _, revision: __, seen: ___, do: ____, ...values } = payload
   // One box that was sent twice is not something the form does
   return Object.fromEntries(
     Object.entries(values).filter(([, value]) => typeof value === 'string')

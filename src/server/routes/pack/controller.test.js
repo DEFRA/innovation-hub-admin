@@ -129,6 +129,7 @@ const entry = {
   of: 2,
   usedBy: [],
   revision: 3,
+  seen: 'made-up-form',
   draft: { at, by: 'Test Editor', isNew: false, changedSince: false },
   fields,
   editing: true
@@ -240,7 +241,7 @@ describe('editing the rest of the pack', () => {
     statusCode,
     payload: { message, ...more }
   })
-  const form = { revision: '3', name: 'New' }
+  const form = { revision: '3', seen: 'made-up-form', name: 'New' }
 
   test('the home page and the content page link to it', async () => {
     expect((await editor().open('/')).$('a[href="/pack"]')).toHaveLength(1)
@@ -330,7 +331,12 @@ describe('editing the rest of the pack', () => {
 
     expect(backend.put).toHaveBeenCalledWith(
       `${url}/draft`,
-      { revision: 3, values: { name: 'New' }, ...(action && { action }) },
+      {
+        revision: 3,
+        seen: 'made-up-form',
+        values: { name: 'New' },
+        ...(action && { action })
+      },
       expect.anything()
     )
     expect(response.statusCode).toBe(302)

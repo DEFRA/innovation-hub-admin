@@ -29,6 +29,7 @@
   <form method="post" action="{{ base }}" novalidate data-testid="entry-form">
     <input type="hidden" name="crumb" value="{{ crumb }}">
     <input type="hidden" name="revision" value="{{ entry.revision }}">
+    <input type="hidden" name="seen" value="{{ entry.seen }}">
     {# First in the form, so Enter in a field saves rather than pressing a list's button #}
     <div class="app-button-group">
       {{ appButton({ text: 'Save draft', name: 'do', value: 'save', variant: 'secondary' }) }}
