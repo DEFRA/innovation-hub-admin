@@ -1,0 +1,55 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+{% from "text-input/macro.njk" import appTextInput %}
+
+{% block content %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: one.name if one else 'Edit the rest of the pack', caption: 'The pack' }) }}
+
+  {% if not editing.on %}
+    <p data-testid="editing-off"><strong>Nothing can be published yet.</strong> You can write drafts and preview them. An admin switches editing on once the content has been imported for the last time.</p>
+  {% endif %}
+
+  {% if not one %}
+    <p>This is everything but the cards, which are changed from <a href="/review">Review cards</a>.</p>
+  {% endif %}
+
+  <form method="get" action="/pack" role="search" data-testid="find-form">
+    {{ appTextInput({ id: 'q', label: 'Find words in the pack', hint: 'Such as a heading or a sentence you want to change', value: q }) }}
+    {{ appButton({ text: 'Find' }) }}
+  </form>
+
+  {% if q %}
+    <p role="status" data-testid="count">{{ count or 'No' }} {{ 'place has' if count == 1 else 'places have' }} “{{ q }}”.</p>
+  {% endif %}
+
+  {% if q or one %}
+    {% for of in kinds %}
+      {% if not one %}<h2>{{ of.name }}</h2>{% endif %}
+      {% if of.entries.length %}
+        <ul data-testid="entries">
+          {% for entry in of.entries %}
+            <li><a href="/pack/{{ entry.kind }}/{{ entry.key }}">{{ entry.title }}</a>{% if entry.isNew %}, not published yet{% elif entry.draft %}, has a draft{% if entry.draft.by %} by {{ entry.draft.by }}{% endif %}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>There are none yet.</p>
+      {% endif %}
+      {% if one and of.open %}<p>{{ appButton({ text: 'Add another', href: '/pack/new/' + of.kind, variant: 'secondary' }) }}</p>{% endif %}
+    {% endfor %}
+    <p><a href="/pack">Back to all of the pack</a></p>
+  {% else %}
+    <h2>Or choose a part</h2>
+    <ul data-testid="kinds">
+      {% for of in kinds %}
+        <li><a href="/pack?kind={{ of.kind }}">{{ of.name }}</a> ({{ of.entries.length }})</li>
+      {% endfor %}
+    </ul>
+    <p><a href="/">Back to admin home</a></p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+{% from "partials/pack-fields.njk" import fieldsOf %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: entry.title, caption: entry.kindName }) }}
+
+  {% if entry.draft %}
+    <p data-testid="draft-state">{{ 'Not published yet' if entry.draft.isNew else 'This has a draft' }}, last saved {{ entry.draft.at | formatDate("d MMMM yyyy 'at' HH:mm") }}{% if entry.draft.by %} by {{ entry.draft.by }}{% endif %}. Readers do not see it until it is published.</p>
+  {% endif %}
+
+  {% if pages.length %}
+    <p>Readers see it on:</p>
+    <ul data-testid="pages">
+      {% for page in pages %}<li><a href="{{ page.href }}">{{ page.path }}</a></li>{% endfor %}
+    </ul>
+  {% endif %}
+  <p><a href="{{ base }}/history">Its history</a></p>
+
+  <form method="post" action="{{ base }}" novalidate data-testid="entry-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="revision" value="{{ entry.revision }}">
+    <input type="hidden" name="seen" value="{{ entry.seen }}">
+    {# First in the form, so Enter in a field saves rather than pressing a list's button #}
+    <div class="app-button-group">
+      {{ appButton({ text: 'Save draft', name: 'do', value: 'save', variant: 'secondary' }) }}
+    </div>
+
+    {{ fieldsOf(controls) }}
+
+    <div class="app-button-group">
+      {{ appButton({ text: 'Save and check', name: 'do', value: 'check' }) }}
+      {{ appButton({ text: 'Save draft', name: 'do', value: 'save', variant: 'secondary' }) }}
+    </div>
+  </form>
+
+  {% if entry.published and entry.of > 1 %}
+    <h2>Move it</h2>
+    <p>It is number {{ entry.place }} of {{ entry.of }}. Moving it is published at once.</p>
+    <form method="post" action="{{ base }}/move" data-testid="move-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <div class="app-button-group">
+        {% if entry.place > 1 %}{{ appButton({ text: 'Move up', name: 'direction', value: 'up', variant: 'secondary' }) }}{% endif %}
+        {% if entry.place < entry.of %}{{ appButton({ text: 'Move down', name: 'direction', value: 'down', variant: 'secondary' }) }}{% endif %}
+      </div>
+    </form>
+  {% endif %}
+
+  {% if entry.published and entry.open %}
+    <h2>Remove it</h2>
+    <p>{{ appButton({ text: 'Remove it from the pack', href: base + '/remove', variant: 'warning' }) }}</p>
+  {% endif %}
+
+  <p><a href="/pack?kind={{ entry.kind }}">Back to {{ entry.kindName }}</a></p>
+{% endblock %}

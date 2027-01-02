@@ -1,0 +1,33 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+{% from "partials/pack-fields.njk" import fieldsOf %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Other parts of ' + parts.title, caption: 'Review' }) }}
+
+  <p>The card’s form keeps these parts as they are. What you change here goes in the card’s change, and readers see it once the change is approved. To make one, <a href="{{ cardUrl }}">start a change of the card</a> first.</p>
+
+  {% if controls.length %}
+    <form method="post" novalidate data-testid="parts-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="revision" value="{{ parts.revision }}">
+      {# First in the form, so Enter in a field saves rather than pressing a list's button #}
+      <div class="app-button-group">{{ appButton({ text: 'Save', name: 'do', value: 'save', variant: 'secondary' }) }}</div>
+      {{ fieldsOf(controls) }}
+      <div class="app-button-group">{{ appButton({ text: 'Save', name: 'do', value: 'save' }) }}</div>
+    </form>
+  {% else %}
+    <p data-testid="no-parts">This card has no other parts.</p>
+  {% endif %}
+
+  <p><a href="/review/{{ parts.id }}">Back to the card</a></p>
+{% endblock %}

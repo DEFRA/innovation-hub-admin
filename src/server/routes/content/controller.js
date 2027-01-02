@@ -1,6 +1,7 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 
+import { config } from '#/config/config.js'
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 
 // The upload this admin was given, kept in their session: the uploader sends them back to
@@ -31,6 +32,22 @@ export const importOutcomes = {
   failed: 'Failed'
 }
 
+/** Whether editing the pack is switched on, which closes imports (spec 006). */
+async function readEditing(backend, userToken) {
+  if (!config.get('editThePackEnabled')) {
+    return { on: false }
+  }
+  const { statusCode, payload } = await backend.get('/content/editing', {
+    userToken
+  })
+  if (statusCode !== 200) {
+    throw Boom.badGateway(
+      `The backend could not say whether editing is on: ${statusCode}`
+    )
+  }
+  return payload
+}
+
 /**
  * The content page: the kept versions, newest first, the active one marked, and recent imports
  * with their outcome. Both lists come from the backend, which checks the admin role again.
@@ -40,9 +57,10 @@ export const contentController = {
     const backend = getBackendClient()
     const userToken = request.auth.artifacts.accessToken
 
-    const [versions, imports] = await Promise.all([
+    const [versions, imports, editing] = await Promise.all([
       backend.get('/content/versions', { userToken }),
-      backend.get('/content/imports', { userToken })
+      backend.get('/content/imports', { userToken }),
+      readEditing(backend, userToken)
     ])
 
     for (const [what, { statusCode }] of [
@@ -63,6 +81,7 @@ export const contentController = {
       heading: 'Content',
       versions: versions.payload.map(describeVersion),
       imports: imports.payload.map(describeImport),
+      editing,
       switched
     })
   }
@@ -116,6 +135,14 @@ export const importController = {
     const backend = getBackendClient()
     const userToken = request.auth.artifacts.accessToken
     const kept = request.yar.get(uploadKey)
+
+    if ((await readEditing(backend, userToken)).on) {
+      return h
+        .view('content/import-closed', {
+          pageTitle: 'Imports are closed'
+        })
+        .code(409)
+    }
 
     if (kept) {
       const { statusCode, payload } = await backend.get(
@@ -311,7 +338,7 @@ function originOf(version) {
     case 'import':
       return `Imported by ${version.importedBy?.name ?? someoneGone}`
     case 'publish':
-      return `Made by publishing a card, by ${version.publishedBy?.name ?? someoneGone}`
+      return `Made by publishing ${version.entry ? 'a change to the pack' : 'a card'}, by ${version.publishedBy?.name ?? someoneGone}`
     default:
       return 'Made-up content, loaded when the service started'
   }

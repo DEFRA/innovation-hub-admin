@@ -1,0 +1,41 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Editing the pack', caption: 'Content' }) }}
+
+  {% if state.on %}
+    <p data-testid="editing-on">Editing is on. It was switched on {{ state.since | formatDate("d MMMM yyyy 'at' HH:mm") }}{% if state.by and state.by.name %} by {{ state.by.name }}{% endif %}.</p>
+    <p>This service is the only place the pack is kept. Editors change it here, and a content package can no longer be imported.</p>
+  {% else %}
+    <p data-testid="editing-off">Editing is off. Editors can write drafts of the rest of the pack, but not publish them, and it changes only by imports.</p>
+
+    {% if state.authoring %}
+      <h2>Switching it on</h2>
+      <ul>
+        <li>Import the content for the last time first, and check it.</li>
+        <li>From then on, editors publish their own changes, each kept in a history and easily undone.</li>
+        <li>No content package can be imported again, as it would undo what editors have written.</li>
+      </ul>
+      <p><strong>This cannot be undone.</strong> Editing cannot be switched off again.</p>
+
+      <form method="post" id="switch" data-testid="switch-form">
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <div class="app-button-group">
+          {{ appButton({ text: 'Switch editing on', variant: 'warning' }) }}
+          <a href="/content">Cancel</a>
+        </div>
+      </form>
+    {% else %}
+      <p data-testid="authoring-first">It needs <a href="/content/authoring">card writing</a> switched on first.</p>
+    {% endif %}
+  {% endif %}
+
+  <p><a href="/content">Back to content</a></p>
+{% endblock %}

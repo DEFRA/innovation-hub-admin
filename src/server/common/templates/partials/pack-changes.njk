@@ -1,0 +1,12 @@
+{# What a change did, field by field: each { label, before, after } #}
+{% macro changesOf(changes) %}
+  {% for change in changes %}
+    <div class="app-change" data-testid="change">
+      <h3>{{ change.label }}</h3>
+      <p><strong>Before</strong></p>
+      <p class="app-change__text">{{ change.before or 'Nothing' }}</p>
+      <p><strong>After</strong></p>
+      <p class="app-change__text">{{ change.after or 'Nothing' }}</p>
+    </div>
+  {% endfor %}
+{% endmacro %}

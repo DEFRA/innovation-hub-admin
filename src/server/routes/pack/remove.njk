@@ -1,0 +1,27 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if errorList.length %}
+    {{ appErrorSummary({ errors: errorList }) }}
+  {% endif %}
+
+  {{ appHeading({ text: 'Remove ' + entry.title, caption: entry.kindName }) }}
+
+  {% if usedBy.length %}
+    <p>Other parts of the pack use this. Change them first:</p>
+    <ul data-testid="used-by">
+      {% for used in usedBy %}<li><a href="{{ used.href }}">{{ used.title }}</a> ({{ used.kindName }})</li>{% endfor %}
+    </ul>
+  {% else %}
+    <p>Readers will no longer see it, at once. You can bring it back from its history.</p>
+    <form method="post" data-testid="remove-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      {{ appButton({ text: 'Remove it', variant: 'warning' }) }}
+    </form>
+  {% endif %}
+
+  <p><a href="{{ base }}">Keep it</a></p>
+{% endblock %}

@@ -30,6 +30,7 @@ export function context(request) {
     serviceName: config.get('serviceDisplayName'),
     serviceUrl: '/',
     findAnIdeaEnabled: config.get('findAnIdeaEnabled'),
+    editThePackEnabled: config.get('editThePackEnabled'),
     // Whether to offer sign-out in the header: open pages have no session
     isSignedIn: request?.auth?.isAuthenticated ?? false,
     getAssetPath(asset) {

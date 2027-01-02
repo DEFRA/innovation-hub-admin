@@ -1,0 +1,24 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if notice %}
+    {{ appNotificationBanner({ id: 'notice', type: 'success', heading: notice }) }}
+  {% endif %}
+
+  {{ appHeading({ text: title, caption: 'History' }) }}
+
+  {% if changes.length %}
+    <ol data-testid="history">
+      {% for change in changes %}
+        <li><a href="{{ base }}/history/{{ change.id }}">{{ change.at | formatDate("d MMMM yyyy 'at' HH:mm") }}</a>: {{ change.words }}{% if change.by %} by {{ change.by }}{% endif %}</li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p data-testid="no-history">Nothing has been published here since editing was switched on.</p>
+  {% endif %}
+
+  <p>{% if isThere %}<a href="{{ base }}">Back to the form</a>{% else %}<a href="/pack">Back to all of the pack</a>{% endif %}</p>
+{% endblock %}

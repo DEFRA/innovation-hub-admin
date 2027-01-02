@@ -1,0 +1,19 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "notification-banner/macro.njk" import appNotificationBanner %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {{ appHeading({ text: 'Upload ' + (what or 'a file'), caption: 'The pack' }) }}
+
+  <p>The file is scanned for viruses, then added to the draft. Readers do not see it until you publish.</p>
+
+  <form method="post" action="{{ uploadUrl }}" enctype="multipart/form-data" data-testid="upload-form">
+    <label class="app-label" for="file">The file</label>
+    <p id="file-hint">{{ types }}, up to {{ maxSize }}</p>
+    <input id="file" name="file" type="file" accept="{{ accept }}" aria-describedby="file-hint" required>
+    <button class="text-button" type="submit">Upload</button>
+  </form>
+
+  <p><a href="{{ back }}">Back to the form</a></p>
+{% endblock %}

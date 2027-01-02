@@ -34,6 +34,7 @@ describe('every route', () => {
   beforeAll(async () => {
     // With every part of the service on, so every route is checked
     config.set('findAnIdeaEnabled', true)
+    config.set('editThePackEnabled', true)
     server = await createServer()
     await server.initialize()
     routes = server.table().map((route) => ({
@@ -45,6 +46,7 @@ describe('every route', () => {
 
   afterAll(async () => {
     config.set('findAnIdeaEnabled', false)
+    config.set('editThePackEnabled', false)
     await server.stop({ timeout: 0 })
   })
 
@@ -60,7 +62,7 @@ describe('every route', () => {
       if (/ \/(content|sessions|organisations|filters)(\/|$)/.test(name)) {
         return [roles.admin]
       }
-      if (/ \/review(\/|$)/.test(name)) {
+      if (/ \/(review|pack)(\/|$)/.test(name)) {
         return [roles.editor]
       }
       if (/ \/cards\/\{id\}\/history$/.test(name)) {
@@ -99,6 +101,16 @@ describe('every route', () => {
         auth: signedIn([role])
       })
       expect({ url, statusCode }).toEqual({ url, statusCode: 403 })
+    }
+  })
+
+  test('refuses an author and an admin the editors’ pages', async () => {
+    for (const role of [roles.author, roles.admin]) {
+      const { statusCode } = await server.inject({
+        url: '/pack',
+        auth: signedIn([role])
+      })
+      expect({ role, statusCode }).toEqual({ role, statusCode: 403 })
     }
   })
 

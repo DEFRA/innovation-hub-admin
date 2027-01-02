@@ -135,6 +135,7 @@ The defaults suit the local stack. The ones you might change:
 | `BACKEND_DEVELOPMENT_TOKEN`   | none                                                              | The backend's shared development token. Local only: put it in `.env`                                                                           |
 | `BACKEND_URL`                 | `http://localhost:3001`                                           | The backend                                                                                                                                    |
 | `FRONTEND_URL`                | `http://localhost:3000`                                           | The reader's site, where a card is previewed, and which a published card's confirmation links to                                               |
+| `EDIT_THE_PACK_ENABLED`       | `false`                                                           | Whether editors can edit the rest of the pack, and an admin switch it on. Turn it on in the backend and the frontend first                     |
 | `FIND_AN_IDEA_ENABLED`        | `false`                                                           | Whether "Find an idea" is on: the filter lists, and the values editors give a card. Turn it on in the backend first                            |
 | `OIDC_DISCOVERY_URI`          | `http://localhost:8180/entra/.well-known/openid-configuration`    | The sign-in provider                                                                                                                           |
 | `SESSION_LIFETIME_MS`         | 8 hours                                                           | How long a session lasts before sign-in is needed again                                                                                        |
@@ -153,18 +154,21 @@ and the backend checks the role again on every write. Someone with none of them 
 access-refused page. Readers use the frontend, not this service, so someone who reads and also
 works here needs both roles.
 
-| Pages                                                             | Role                    | What                                                                                                        |
-| :---------------------------------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `/`                                                               | Admin, Author or Editor | The admin home, linking to what each role can do                                                            |
-| `/sessions`                                                       | Admin                   | End a person's sessions in every service                                                                    |
-| `/content`, `/content/import…`                                    | Admin                   | The kept content versions, importing a content package, and making a version active                         |
-| `/content/authoring`                                              | Admin                   | Switch card writing on                                                                                      |
-| `/filters`, `/filters/{filter}/{key}`                             | Admin                   | The lists readers filter the ideas by. Only with `FIND_AN_IDEA_ENABLED` on                                  |
-| `/review/{id}/values`, `/review/without/{filter}`                 | Editor                  | What a card is about, and the published cards with a value missing. Only with `FIND_AN_IDEA_ENABLED` on     |
-| `/organisations`, `/organisations/{id}`, `/organisations/people…` | Admin                   | The organisations authors write for, and the one each person writes for                                     |
-| `/organisation`                                                   | Author or Editor        | Choose your own organisation, before your first card                                                        |
-| `/cards`, `/cards/{id}…`                                          | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft, discard a change |
-| `/review`, `/review/{id}…`                                        | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show                            |
+| Pages                                                             | Role                    | What                                                                                                                |
+| :---------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `/`                                                               | Admin, Author or Editor | The admin home, linking to what each role can do                                                                    |
+| `/sessions`                                                       | Admin                   | End a person's sessions in every service                                                                            |
+| `/content`, `/content/import…`                                    | Admin                   | The kept content versions, importing a content package, and making a version active                                 |
+| `/content/authoring`                                              | Admin                   | Switch card writing on                                                                                              |
+| `/pack`, `/pack/{kind}/{key}` and the pages under it              | Editor                  | Finds, edits, checks, publishes and restores the rest of the pack. Only with `EDIT_THE_PACK_ENABLED` on             |
+| `/review/{id}/parts`                                              | Editor                  | The parts of a card its form keeps as they are. Only with `EDIT_THE_PACK_ENABLED` on                                |
+| `/content/editing`, `/content/copy`                               | Admin                   | The switch that opens editing and closes imports, and a full copy of the pack. Only with `EDIT_THE_PACK_ENABLED` on |
+| `/filters`, `/filters/{filter}/{key}`                             | Admin                   | The lists readers filter the ideas by. Only with `FIND_AN_IDEA_ENABLED` on                                          |
+| `/review/{id}/values`, `/review/without/{filter}`                 | Editor                  | What a card is about, and the published cards with a value missing. Only with `FIND_AN_IDEA_ENABLED` on             |
+| `/organisations`, `/organisations/{id}`, `/organisations/people…` | Admin                   | The organisations authors write for, and the one each person writes for                                             |
+| `/organisation`                                                   | Author or Editor        | Choose your own organisation, before your first card                                                                |
+| `/cards`, `/cards/{id}…`                                          | Author or Editor        | Your cards: start one, write each section, check and send it, its history, delete a draft, discard a change         |
+| `/review`, `/review/{id}…`                                        | Editor                  | Cards sent for review and published cards: return, place, approve, hide and show                                    |
 
 An author sees and changes only their own cards: another author's card answers "Page not found".
 An editor can open any card, and can correct the wording of one sent for review.

@@ -1,0 +1,90 @@
+{#
+  An entry's fields, as the backend describes them: each a control, a group of them, or a list whose
+  items can be added, removed and moved. Every button sends the whole form, so nothing typed is lost,
+  and none needs JavaScript.
+#}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "character-count/macro.njk" import appCharacterCount %}
+{% from "fieldset/macro.njk" import appFieldset %}
+{% from "checkboxes/macro.njk" import appCheckboxes %}
+{% from "radios/macro.njk" import appRadios %}
+{% from "select/macro.njk" import appSelect %}
+{% from "button/macro.njk" import appButton %}
+
+{% macro labelOf(control) %}{{ control.label }}{% if not control.needed %} (optional){% endif %}{% endmacro %}
+
+{#- A button that says which part it acts on to people who hear it out of its place -#}
+{% macro action(text, of, value) %}
+  <button class="text-button" type="submit" name="do" value="{{ value }}">{{ text }}<span class="visually-hidden"> {{ of }}</span></button>
+{% endmacro %}
+
+{% macro fieldsOf(controls) %}
+  {% for control in controls %}
+    {% if control.type == 'group' %}
+      {% call appFieldset({ id: control.id, legend: labelOf(control), error: control.error, small: true }) %}
+        {{ fieldsOf(control.fields) }}
+        {% if control.canClear %}{{ action('Take out', control.label, 'clear:' + control.path) }}{% endif %}
+      {% endcall %}
+    {% elif control.type == 'list' %}
+      {% call appFieldset({ id: control.id, legend: labelOf(control), error: control.error }) %}
+        {% for item in control.items %}
+          <div class="app-entry-item" id="{{ item.id }}" role="group" aria-label="{{ item.label }}">
+            {{ fieldsOf(item.fields) }}
+            {% if item.canRemove or item.canMove %}
+              <p>
+                {% if item.canRemove %}{{ action('Remove', item.label, 'remove:' + item.path) }}{% endif %}
+                {% if item.canMove and not item.isFirst %}{{ action('Move up', item.label, 'up:' + item.path) }}{% endif %}
+                {% if item.canMove and not item.isLast %}{{ action('Move down', item.label, 'down:' + item.path) }}{% endif %}
+              </p>
+            {% endif %}
+          </div>
+        {% endfor %}
+        {% if control.canAdd %}{{ action('Add another', 'to ' + control.label, 'add:' + control.path) }}{% endif %}
+      {% endcall %}
+    {% elif control.type == 'prose' %}
+      <div data-module="markdown-toolbar" data-label="{{ control.label }}" data-lists="true">
+        {{ appCharacterCount({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error, maxLength: control.limit, rows: 8 }) }}
+      </div>
+      {% if control.markers.length %}
+        <p class="app-hint">Leave these where they are, each a line or a word of its own:</p>
+        <ul class="app-hint">
+          {% for each in control.markers %}<li><code class="app-file-name">{{ each.marker }}</code>: {{ each.means }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% for n in range(0, control.videos) %}
+        {% set video = 'video ' + (n + 1) + ' of ' + control.label %}
+        <p>
+          {{ action('Change the video', video, 'file:' + control.path + '#' + n + '#media') }}
+          {{ action('Change its still', video, 'file:' + control.path + '#' + n + '#poster') }}
+          {{ action('Change its captions', video, 'file:' + control.path + '#' + n + '#captions') }}
+        </p>
+      {% endfor %}
+    {% elif control.type == 'text' and control.long %}
+      {{ appCharacterCount({ id: control.id, name: control.path, label: labelOf(control), value: control.value, error: control.error, maxLength: control.limit, rows: 4 }) }}
+    {% elif control.type == 'description' %}
+      {{ appTextInput({ id: control.id, name: control.path, label: labelOf(control), hint: control.hint, value: control.value, error: control.error }) }}
+      {{ appCheckboxes({ idPrefix: control.id + '-decoration', name: control.path + '#decoration', legend: 'If it tells people nothing', values: ['yes'] if control.decoration else [], items: [{ value: 'yes', text: 'The image is only decoration' }] }) }}
+    {% elif control.type == 'number' %}
+      {{ appTextInput({ id: control.id, name: control.path, label: labelOf(control), value: control.value, error: control.error, width: 10 }) }}
+    {% elif control.type == 'yesno' %}
+      {{ appCheckboxes({ idPrefix: control.id, name: control.path, legend: control.label, error: control.error, values: ['yes'] if control.value else [], items: [{ value: 'yes', text: 'Yes' }] }) }}
+    {% elif control.type == 'choice' and control.asRadios %}
+      {{ appRadios({ idPrefix: control.id, name: control.path, legend: labelOf(control), value: control.value, error: control.error, items: control.options }) }}
+    {% elif control.type == 'choice' %}
+      {{ appSelect({ id: control.id, name: control.path, label: labelOf(control), value: control.value, error: control.error, items: control.options }) }}
+    {% elif control.type == 'media' %}
+      {% call appFieldset({ id: control.id, legend: labelOf(control), error: control.error, small: true }) %}
+        {% if control.value %}
+          {% if control.isImage %}<img class="app-file" src="{{ control.href }}" alt="">{% endif %}
+          <p><a class="app-file-name" href="{{ control.href }}">{{ control.fileName }}</a></p>
+        {% else %}
+          <p>No file yet.</p>
+        {% endif %}
+        {{ action('Change the file' if control.value else 'Upload a file', 'for ' + control.label, 'file:' + control.path) }}
+        {% if control.canClear %}{{ action('Take out', control.label, 'clear:' + control.path) }}{% endif %}
+      {% endcall %}
+    {% else %}
+      {{ appTextInput({ id: control.id, name: control.path, label: labelOf(control), value: control.value, error: control.error }) }}
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
