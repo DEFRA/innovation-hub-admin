@@ -1,0 +1,60 @@
+{% extends 'layouts/page.njk' %}
+{% from "error-summary/macro.njk" import appErrorSummary %}
+{% from "text-input/macro.njk" import appTextInput %}
+{% from "button/macro.njk" import appButton %}
+
+{% block content %}
+  {% if error %}
+    {{ appErrorSummary({ errors: [{ text: error, href: '#name' }] }) }}
+  {% endif %}
+
+  {{ appHeading({ text: value.name, caption: words.list }) }}
+
+  <p data-testid="in-use">{% if value.cards == 0 %}No published card has it.{% elif value.cards == 1 %}1 published card has it.{% else %}{{ value.cards }} published cards have it.{% endif %}</p>
+
+  <form method="post" novalidate data-testid="rename-form">
+    <input type="hidden" name="crumb" value="{{ crumb }}">
+    <input type="hidden" name="action" value="rename">
+    {{ appTextInput({
+      id: 'name',
+      label: 'Name',
+      hint: 'Cards that have it keep it under its new name, and addresses people have shared still work.',
+      value: name,
+      error: error,
+      width: 30
+    }) }}
+    {{ appButton({ text: 'Save name' }) }}
+  </form>
+
+  {% if of > 1 %}
+    <h2>Move it</h2>
+    <p>It is number {{ place }} of {{ of }} in the list.</p>
+    <form method="post" data-testid="move-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <div class="app-button-group">
+        {% if place > 1 %}{{ appButton({ text: 'Move up', name: 'action', value: 'up', variant: 'secondary' }) }}{% endif %}
+        {% if place < of %}{{ appButton({ text: 'Move down', name: 'action', value: 'down', variant: 'secondary' }) }}{% endif %}
+      </div>
+    </form>
+  {% endif %}
+
+  {% if value.retired %}
+    <h2>Bring it back</h2>
+    <p>It is retired, so editors cannot choose it and readers do not see it. Bring it back to offer it again.</p>
+    <form method="post" data-testid="retire-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="action" value="restore">
+      {{ appButton({ text: 'Bring back', variant: 'secondary' }) }}
+    </form>
+  {% else %}
+    <h2>Retire it</h2>
+    <p>Editors can no longer choose a retired value, and readers no longer see it.{% if value.cards %} {{ '1 published card has' if value.cards == 1 else value.cards + ' published cards have' }} it: readers will not find {{ 'that card' if value.cards == 1 else 'those cards' }} by it.{% endif %} You can bring it back.</p>
+    <form method="post" data-testid="retire-form">
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+      <input type="hidden" name="action" value="retire">
+      {{ appButton({ text: 'Retire', variant: 'warning' }) }}
+    </form>
+  {% endif %}
+
+  <p><a href="/filters">Back to the filter lists</a></p>
+{% endblock %}

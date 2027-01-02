@@ -635,6 +635,7 @@ const actions = {
   hidden: 'Hid it',
   shown: 'Showed it again',
   placed: 'Placed it',
+  'values-set': 'Changed how readers find it',
   'carried-in': 'Carried it in from the pack'
 }
 

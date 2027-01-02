@@ -1,5 +1,6 @@
 import { load } from 'cheerio'
 
+import { config } from '#/config/config.js'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { roles } from '#/server/plugins/auth.js'
@@ -31,6 +32,8 @@ describe('every route', () => {
   let routes
 
   beforeAll(async () => {
+    // With every part of the service on, so every route is checked
+    config.set('findAnIdeaEnabled', true)
     server = await createServer()
     await server.initialize()
     routes = server.table().map((route) => ({
@@ -41,6 +44,7 @@ describe('every route', () => {
   })
 
   afterAll(async () => {
+    config.set('findAnIdeaEnabled', false)
     await server.stop({ timeout: 0 })
   })
 
@@ -53,7 +57,7 @@ describe('every route', () => {
   test('every protected route says which roles it allows', () => {
     // The roles each part of the service allows, as contracts/routes.md lists them
     const allowed = (name) => {
-      if (/ \/(content|sessions|organisations)(\/|$)/.test(name)) {
+      if (/ \/(content|sessions|organisations|filters)(\/|$)/.test(name)) {
         return [roles.admin]
       }
       if (/ \/review(\/|$)/.test(name)) {
@@ -87,7 +91,8 @@ describe('every route', () => {
       '/content',
       '/content/import',
       '/sessions',
-      '/organisations'
+      '/organisations',
+      '/filters'
     ]) {
       const { statusCode } = await server.inject({
         url,

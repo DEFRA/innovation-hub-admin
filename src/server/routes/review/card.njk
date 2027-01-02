@@ -38,6 +38,11 @@
     <img class="app-drawing" src="{{ drawing.src }}" alt="" data-testid="drawing">
   {% endif %}
 
+  {% if valueRows %}
+    <h2>How readers find it</h2>
+    {{ appSummaryList({ rows: valueRows }) }}
+  {% endif %}
+
   {% if sent %}
     <h2>Publish it or return it</h2>
     {% if canApprove %}

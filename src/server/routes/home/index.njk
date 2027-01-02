@@ -27,6 +27,7 @@
     <ul data-testid="admin-tasks">
       <li><a href="/content">Content</a></li>
       <li><a href="/organisations">Organisations</a></li>
+      {% if findAnIdeaEnabled %}<li><a href="/filters">Filter lists</a></li>{% endif %}
       <li><a href="/sessions">End a person’s sessions</a></li>
     </ul>
   {% endif %}

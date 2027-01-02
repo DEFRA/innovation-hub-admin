@@ -1,0 +1,29 @@
+{% extends 'layouts/page.njk' %}
+{% from "tag/macro.njk" import appTag %}
+
+{% block content %}
+  {{ appHeading({ text: 'Published cards with no ' + words.one }) }}
+
+  {% if cards.length %}
+    <p>Readers who choose a {{ words.one }} do not see these cards.</p>
+    <table class="app-table" data-testid="without">
+      <caption class="visually-hidden">Published cards with no {{ words.one }}, by number</caption>
+      <thead>
+        <tr><th scope="col">Number</th><th scope="col">Card</th><th scope="col">Status</th></tr>
+      </thead>
+      <tbody>
+        {% for card in cards %}
+          <tr>
+            <td>{{ card.number }}</td>
+            <td><a href="/review/{{ card.id }}/values">{{ card.title }}</a></td>
+            <td>{{ appTag(card.statusTag) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p data-testid="none-without">Every published card has a {{ words.one }}.</p>
+  {% endif %}
+
+  <p><a href="/review">Back to the cards to review</a></p>
+{% endblock %}

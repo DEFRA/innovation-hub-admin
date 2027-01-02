@@ -2,6 +2,10 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 
 import { config } from '#/config/config.js'
+import {
+  filterNames,
+  filterWords
+} from '#/server/common/helpers/filter-lists.js'
 import { getBackendClient } from '#/server/common/helpers/backend-client.js'
 import {
   answerSections,
@@ -20,16 +24,16 @@ import { isSent } from '#/server/routes/cards/form.js'
  */
 
 // Shown after the redirect that follows returning or placing a card
-const noticeKey = 'reviewNotice'
+export const noticeKey = 'reviewNotice'
 
-const reviewUrl = (id, rest = '') => `/review/${id}${rest}`
+export const reviewUrl = (id, rest = '') => `/review/${id}${rest}`
 const readerUrl = (path) => new URL(path, config.get('frontendUrl')).href
 const drawingUrl = (address) => `/review/drawings/${address.split('/').pop()}`
 
-const staleMessage =
+export const staleMessage =
   'Someone else changed this card after you opened it, so nothing was done. Open it again to see their changes'
 
-async function backendGet(request, path, what) {
+export async function backendGet(request, path, what) {
   const { statusCode, payload } = await getBackendClient().get(
     path,
     token(request)
@@ -40,7 +44,7 @@ async function backendGet(request, path, what) {
   return payload
 }
 
-const cardRow = (card) => ({
+export const cardRow = (card) => ({
   ...card,
   title: titleOf(card),
   statusTag: statusTag(card)
@@ -62,6 +66,13 @@ export const listController = {
       pageTitle: 'Review cards',
       notice,
       authoringOn: authoring.on,
+      // The cards an editor could still give a value, for each filter of "Find an idea"
+      without: config.get('findAnIdeaEnabled')
+        ? filterNames.map((filter) => ({
+            href: `/review/without/${filter}`,
+            text: `Cards with no ${filterWords[filter].one}`
+          }))
+        : [],
       waiting: waiting.map(cardRow),
       published: published
         .map(cardRow)
@@ -104,12 +115,37 @@ function viewsText(card, views) {
   }
 }
 
+/** The card's values for the filters of "Find an idea", in words, from the lists. */
+function valueRows(card, lists) {
+  return lists.map(({ filter, values }) => {
+    const named = new Map(values.map((value) => [value.key, value]))
+    const chosen = (card.values?.[filter] ?? [])
+      .map((key) => named.get(key))
+      .filter(Boolean)
+      .map(({ name, retired }) => (retired ? `${name} (no longer used)` : name))
+    return {
+      key: filterWords[filter].list,
+      value: chosen.length ? chosen.join('; ') : 'None chosen',
+      actions: [
+        {
+          href: reviewUrl(card.id, '/values'),
+          text: 'Change',
+          visuallyHiddenText: `its ${filterWords[filter].list.toLowerCase()}`
+        }
+      ]
+    }
+  })
+}
+
 async function showCard(request, h, card, { problems = [], stale } = {}) {
-  const [places, drawings, authoring, views] = await Promise.all([
+  const [places, drawings, authoring, views, lists] = await Promise.all([
     backendGet(request, '/playcards/areas', 'the areas'),
     backendGet(request, '/playcards/illustrations', 'the drawings'),
     backendGet(request, '/content/authoring', 'whether cards can be approved'),
-    backendGet(request, '/playcards/views', 'the pack’s other views')
+    backendGet(request, '/playcards/views', 'the pack’s other views'),
+    config.get('findAnIdeaEnabled')
+      ? backendGet(request, '/filters', 'the filter lists')
+      : undefined
   ])
   const drawing = drawings.find(({ path }) => path === card.illustration)
   const sent = isSent(card)
@@ -141,6 +177,10 @@ async function showCard(request, h, card, { problems = [], stale } = {}) {
       previewHref: previewUrl(card.id),
       place: placeText(card, places),
       views: viewsText(card, views),
+      valueRows:
+        lists && (sent || card.status === 'published')
+          ? valueRows(card, lists)
+          : undefined,
       drawing: drawing && { src: drawingUrl(drawing.address) },
       sections: answerSections(card)
     })
